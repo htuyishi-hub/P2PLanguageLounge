@@ -228,41 +228,28 @@ fun FourPillarsBottomBar(
     onTabSelected: (NavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(ElevatedNavy)
-            .navigationBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+    Row(
+        modifier = modifier.fillMaxWidth().background(ElevatedNavy)
+            .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            unlockedTabs.forEach { tab ->
-                key(tab) {
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = fadeIn(tween(400)) + expandHorizontally(
-                            animationSpec = tween(400, easing = FastOutSlowInEasing),
-                            expandFrom = Alignment.CenterHorizontally
-                        ),
-                        exit = fadeOut(tween(300)) + shrinkHorizontally(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            shrinkTowards = Alignment.CenterHorizontally
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        PillarTabItem(
-                            tab = tab,
-                            isSelected = tab == selectedTab,
-                            onClick = { onTabSelected(tab) }
-                        )
-                    }
-                }
+        unlockedTabs.forEach { tab ->
+            val selected = tab == selectedTab
+            Column(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) WarmCoral.copy(alpha = 0.16f) else ElevatedNavy)
+                    .clickable { onTabSelected(tab) }.padding(vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(tab.icon, contentDescription = stringResource(tab.labelRes),
+                    tint = if (selected) WarmCoral else MutedSlateGrey, modifier = Modifier.size(22.dp))
+                Text(stringResource(tab.labelRes),
+                    color = if (selected) PureWhite else MutedSlateGrey,
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1)
             }
         }
     }
@@ -364,74 +351,44 @@ fun AcademyTab(
     onLearnClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 22.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Card(
-            onClick = onTeachClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = ElevatedNavy),
-            border = BorderStroke(4.dp, WarmCoral)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = "TEACH",
-                    tint = PureWhite,
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "TEACH",
-                    color = PureWhite,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
+        Text("YOUR LANGUAGE JOURNEY", color = WarmCoral, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text("Learn. Connect. Grow.", color = PureWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text("Build real-world confidence in a new language, one step at a time.",
+            color = MutedSlateGrey, fontSize = 15.sp, lineHeight = 22.sp)
+        Spacer(Modifier.height(8.dp))
+        Card(onClick = onLearnClick, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+            Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(WarmCoral.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.MenuBook, null, tint = WarmCoral, modifier = Modifier.size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Continue learning", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Follow your level and make steady progress.", color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text("EXPLORE LEARNING  →", color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                }
             }
         }
-
-        Card(
-            onClick = onLearnClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MenuBook,
-                    contentDescription = "LEARN & REVIEW",
-                    tint = WarmCoral,
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "LEARN & REVIEW",
-                    color = PureWhite,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
+        Card(onClick = onTeachClick, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+            Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(PureWhite.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.School, null, tint = PureWhite, modifier = Modifier.size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Teach a language", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Share your knowledge with learners worldwide.", color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text("TEACH WITH US  →", color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                }
             }
         }
     }
