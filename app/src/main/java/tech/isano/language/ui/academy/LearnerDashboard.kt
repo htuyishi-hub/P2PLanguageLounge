@@ -40,6 +40,8 @@ import tech.isano.language.ui.theme.WarmCoral
 
 @Composable
 fun LearnerDashboard(
+    targetLanguage: String = "English",
+    startingLevel: String = "A0",
     onJoinLiveClass: () -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -64,6 +66,7 @@ fun LearnerDashboard(
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Make every session count.", color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("$targetLanguage · $startingLevel starting level", color = WarmCoral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text("Build confidence through guided practice and real conversations.",
                 color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp)
         }
@@ -89,7 +92,7 @@ fun LearnerDashboard(
             Triple(Icons.Default.Headphones, "Listening practice", "Train your ear with real speech."),
             Triple(Icons.Default.Mic, "Speaking practice", "Build confidence using your voice.")
         ).forEach { (icon, title, description) ->
-            Card(onClick = onJoinLiveClass, modifier = Modifier.fillMaxWidth(),
+            Card(modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
                 Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically,
