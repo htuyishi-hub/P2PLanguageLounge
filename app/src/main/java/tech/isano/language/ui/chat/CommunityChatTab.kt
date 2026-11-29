@@ -77,10 +77,19 @@ fun CommunityChatTab(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
+        modifier = modifier.fillMaxSize().background(ObsidianNavy)
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("COMMUNITY", color = WarmCoral, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text("Speak with the world.", color = PureWhite, fontSize = 25.sp,
+                fontWeight = FontWeight.Bold)
+            Text("Share voice notes and practise together.", color = MutedSlateGrey,
+                fontSize = 13.sp)
+        }
         // Message Feed rendered via LazyColumn and VoiceMessageBubble
         LazyColumn(
             modifier = Modifier
@@ -89,6 +98,28 @@ fun CommunityChatTab(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (messages.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 34.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(20.dp))
+                                .background(ElevatedNavy),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = null,
+                                tint = WarmCoral, modifier = Modifier.size(30.dp))
+                        }
+                        Text("Your conversations start here", color = PureWhite,
+                            fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Hold the button below to record your first voice note.",
+                            color = MutedSlateGrey, fontSize = 13.sp)
+                    }
+                }
+            }
             items(messages) { (file, isSentByMe) ->
                 VoiceMessageBubble(
                     file = file,
