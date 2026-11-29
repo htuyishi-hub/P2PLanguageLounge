@@ -206,10 +206,7 @@ fun MainScreen(
                     }
                 }
                 NavTab.PROFILE -> ProfileGoogleOneTapTab(
-                    userLevel = userLevel.intValue,
-                    onLevelUp = {
-                        userLevel.intValue = if (userLevel.intValue >= 3) 1 else userLevel.intValue + 1
-                    },
+                    userLevel = startingLevel,
                     onRecordIntroClick = { /* Handle audio bio recording */ },
                     onBackupAccountClick = { /* Handle Google One-Tap backup */ }
                 )
@@ -402,8 +399,7 @@ fun AcademyTab(
 
 @Composable
 fun ProfileGoogleOneTapTab(
-    userLevel: Int = 1,
-    onLevelUp: () -> Unit = {},
+    userLevel: String = "A0",
     onRecordIntroClick: () -> Unit = {},
     onBackupAccountClick: () -> Unit = {}
 ) {
@@ -429,8 +425,7 @@ fun ProfileGoogleOneTapTab(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Box(
-                    modifier = Modifier.size(68.dp).clip(CircleShape).background(ObsidianNavy)
-                        .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onLevelUp() }) },
+                    modifier = Modifier.size(68.dp).clip(CircleShape).background(ObsidianNavy),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Default.AccountCircle, contentDescription = "Profile avatar",
@@ -439,7 +434,7 @@ fun ProfileGoogleOneTapTab(
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Language learner", color = PureWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text("Learning journey", color = MutedSlateGrey, fontSize = 12.sp)
-                    Text("LEVEL $userLevel", color = WarmCoral, fontSize = 11.sp,
+                    Text("STARTING LEVEL $userLevel", color = WarmCoral, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
@@ -447,7 +442,6 @@ fun ProfileGoogleOneTapTab(
         Text("MAKE YOUR PROFILE YOURS", color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Card(
-            onClick = onRecordIntroClick,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
@@ -457,14 +451,13 @@ fun ProfileGoogleOneTapTab(
                 Icon(Icons.Default.Mic, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Voice introduction", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Let other learners hear how you introduce yourself.", color = MutedSlateGrey, fontSize = 12.sp)
+                    Text("Voice introductions will be available soon.", color = MutedSlateGrey, fontSize = 12.sp)
                 }
             }
         }
         Text("ACCOUNT", color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Card(
-            onClick = onBackupAccountClick,
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
@@ -474,7 +467,7 @@ fun ProfileGoogleOneTapTab(
                 Icon(Icons.Default.CloudSync, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Account backup", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Keep your account and learning progress protected.", color = MutedSlateGrey, fontSize = 12.sp)
+                    Text("Account sync will be available with secure sign-in.", color = MutedSlateGrey, fontSize = 12.sp)
                 }
             }
         }
