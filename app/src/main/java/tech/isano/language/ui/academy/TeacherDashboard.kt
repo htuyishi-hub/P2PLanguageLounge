@@ -4,23 +4,21 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CoPresent
-import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.VideoCall
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -39,10 +37,6 @@ import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
 
-/**
- * Teacher Dashboard: Zero-reading interface for instructors.
- * Massive touch targets to start a live class and review saved whiteboard lessons.
- */
 @Composable
 fun TeacherDashboard(
     onStartLiveClass: () -> Unit,
@@ -50,120 +44,60 @@ fun TeacherDashboard(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(horizontal = 20.dp, vertical = 16.dp)
+        modifier = modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 22.dp, vertical = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Top Navigation Header with massive back button
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(ElevatedNavy)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = PureWhite,
-                    modifier = Modifier.size(28.dp)
-                )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onNavigateBack, modifier = Modifier.size(44.dp)
+                .clip(CircleShape).background(ElevatedNavy)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back",
+                    tint = PureWhite, modifier = Modifier.size(21.dp))
+            }
+            Spacer(Modifier.size(14.dp))
+            Column {
+                Text("TEACHER SPACE", color = WarmCoral, fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+                Text("Teaching hub", color = PureWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
         }
-
-        // Top Section: Massive Action Card (Height 160dp, WarmCoral background)
-        Card(
-            onClick = onStartLiveClass,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(160.dp),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = WarmCoral),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CoPresent,
-                    contentDescription = null,
-                    tint = PureWhite,
-                    modifier = Modifier.size(64.dp)
-                )
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "START LIVE CLASS",
-                    color = PureWhite,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Inspire the next conversation.", color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Bring learners together and make language practice meaningful.",
+                color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp)
+        }
+        Card(onClick = onStartLiveClass, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = WarmCoral)) {
+            Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(PureWhite.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.VideoCall, null, tint = PureWhite, modifier = Modifier.size(30.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Start a live class", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Meet your learners in a live session.", color = PureWhite.copy(alpha = 0.9f), fontSize = 13.sp)
+                }
+                Icon(Icons.Default.Add, null, tint = PureWhite, modifier = Modifier.size(22.dp))
             }
         }
-
-        Spacer(modifier = Modifier.height(28.dp))
-
-        // Bottom Section: Saved Boards Visual Grid
-        Text(
-            text = "MY BOARDS",
-            color = PureWhite,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.sp
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(bottom = 24.dp)
-        ) {
-            items(6) { index ->
-                Card(
-                    onClick = onStartLiveClass,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = ElevatedNavy),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Draw,
-                                contentDescription = "Whiteboard Lesson ${index + 1}",
-                                tint = WarmCoral,
-                                modifier = Modifier.size(52.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(MutedSlateGrey)
-                            )
-                        }
+        Text("YOUR TEACHING TOOLS", color = MutedSlateGrey, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+        listOf(
+            Triple(Icons.Default.Groups, "Learner community", "Connect with students around the world."),
+            Triple(Icons.Default.MenuBook, "Learning materials", "Organise lessons and practice resources."),
+            Triple(Icons.Default.School, "Your teaching profile", "Share your expertise and languages.")
+        ).forEach { (icon, title, description) ->
+            Card(onClick = onStartLiveClass, modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+                Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Icon(icon, null, tint = WarmCoral, modifier = Modifier.size(25.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(title, color = PureWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(description, color = MutedSlateGrey, fontSize = 12.sp)
                     }
                 }
             }
