@@ -4,6 +4,4 @@
     <locale android:name="fr" />
     <locale android:name="nl" />
     <locale android:name="rw" />
-    <locale android:name="es" />
-    <locale android:name="sw" />
 </locale-config>
