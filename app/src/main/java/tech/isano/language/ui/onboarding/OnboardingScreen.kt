@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
 import tech.isano.language.ui.NavTab
 import tech.isano.language.ui.theme.ElevatedNavy
 import tech.isano.language.ui.theme.MutedSlateGrey
@@ -67,12 +70,12 @@ private val supportedLearningLanguages = listOf(
 private data class LevelOption(val title: String, val detail: String, val code: String)
 
 private val learningLevels = listOf(
-    LevelOption("Starting from zero", "I am new to this language.", "A0"),
-    LevelOption("Beginner", "I know a few words and simple phrases.", "A1"),
-    LevelOption("Elementary", "I can manage familiar everyday topics.", "A2"),
-    LevelOption("Intermediate", "I can communicate in many situations.", "B1"),
-    LevelOption("Upper intermediate", "I can discuss ideas with some confidence.", "B2"),
-    LevelOption("Advanced", "I communicate comfortably and precisely.", "C1")
+    LevelOption(stringResource(R.string.onboarding_start_zero), stringResource(R.string.onboarding_start_zero_desc), "A0"),
+    LevelOption(stringResource(R.string.onboarding_beginner), stringResource(R.string.onboarding_beginner_desc), "A1"),
+    LevelOption(stringResource(R.string.onboarding_elementary), stringResource(R.string.onboarding_elementary_desc), "A2"),
+    LevelOption(stringResource(R.string.onboarding_intermediate), stringResource(R.string.onboarding_intermediate_desc), "B1"),
+    LevelOption(stringResource(R.string.onboarding_upper_intermediate), stringResource(R.string.onboarding_upper_intermediate_desc), "B2"),
+    LevelOption(stringResource(R.string.onboarding_advanced), stringResource(R.string.onboarding_advanced_desc), "C1")
 )
 
 @Composable
@@ -96,9 +99,9 @@ fun OnboardingScreen(
                     Icon(Icons.Default.Language, contentDescription = null, tint = PureWhite, modifier = Modifier.size(24.dp))
                 }
                 Column {
-                    Text("LANGUAGE LOUNGE", color = PureWhite, fontSize = 14.sp,
+                    Text(stringResource(R.string.onboarding_brand), color = PureWhite, fontSize = 14.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text("A world of languages. One journey.", color = MutedSlateGrey, fontSize = 11.sp)
+                    Text(stringResource(R.string.onboarding_tagline), color = MutedSlateGrey, fontSize = 11.sp)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
@@ -115,13 +118,13 @@ fun OnboardingScreen(
         ) {
             item {
                 Spacer(Modifier.height(18.dp))
-                Text(if (step == 0) "What would you like to learn?" else "Where are you starting?",
+                Text(if (step == 0) stringResource(R.string.onboarding_language_title) else stringResource(R.string.onboarding_level_title),
                     color = PureWhite, fontSize = 28.sp, lineHeight = 34.sp,
                     fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (step == 0) "Choose a language. You can add more languages to your journey later."
-                    else "Choose the level that feels closest today. You can take a placement check and change it anytime.",
+                    if (step == 0) stringResource(R.string.onboarding_language_desc)
+                    else stringResource(R.string.onboarding_level_desc),
                     color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp
                 )
                 Spacer(Modifier.height(12.dp))
@@ -145,8 +148,8 @@ fun OnboardingScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Default.Language, null, tint = WarmCoral)
                             Column {
-                                Text("Learning $selectedLanguage", color = PureWhite, fontWeight = FontWeight.SemiBold)
-                                Text("Your selected language", color = MutedSlateGrey, fontSize = 12.sp)
+                                Text(stringResource(R.string.onboarding_selected_language, selectedLanguage), color = PureWhite, fontWeight = FontWeight.SemiBold)
+                                Text(stringResource(R.string.onboarding_selected_language_desc), color = MutedSlateGrey, fontSize = 12.sp)
                             }
                         }
                     }
@@ -164,7 +167,7 @@ fun OnboardingScreen(
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.TrendingUp, null, tint = WarmCoral, modifier = Modifier.size(18.dp))
-                        Text("Your level is a starting point, not a limit.", color = MutedSlateGrey, fontSize = 12.sp)
+                        Text(stringResource(R.string.onboarding_level_note), color = MutedSlateGrey, fontSize = 12.sp)
                     }
                 }
             }
@@ -180,11 +183,11 @@ fun OnboardingScreen(
                 shape = RoundedCornerShape(17.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = WarmCoral, contentColor = PureWhite)
             ) {
-                Text(if (step == 0) "Continue" else "Build my learning path",
+                Text(if (step == 0) stringResource(R.string.onboarding_continue) else stringResource(R.string.onboarding_build_path),
                     fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
             if (step == 1) {
-                Text("You can adjust your language and level later in your profile.",
+                Text(stringResource(R.string.onboarding_adjust_hint),
                     color = MutedSlateGrey, fontSize = 11.sp, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
             }
