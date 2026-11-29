@@ -1,5 +1,8 @@
 package tech.isano.language.ui.chat
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +52,7 @@ import java.io.File
  * Community Chat Tab: Decentralized, asynchronous Walkie-Talkie voice messaging.
  *
  * ZERO-READING UX:
- * - Uses a massive 120dp "Hold to Speak" button powered by gesture detection.
+ * - Uses a massive 120dp stringResource(R.string.community_hold_to_speak) button powered by gesture detection.
  * - Streams recorded audio files directly over Jami Swarms via [VoiceNoteRecorder].
  * - Incoming audio files are received over Jami Swarm channels and rendered in the message feed
  *   using [VoiceMessageBubble] with native MediaPlayer playback.
@@ -84,11 +87,11 @@ fun CommunityChatTab(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Text("COMMUNITY", color = WarmCoral, fontSize = 11.sp,
+            Text(stringResource(R.string.community_eyebrow), color = WarmCoral, fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-            Text("Speak with the world.", color = PureWhite, fontSize = 25.sp,
+            Text(stringResource(R.string.community_title), color = PureWhite, fontSize = 25.sp,
                 fontWeight = FontWeight.Bold)
-            Text("Share voice notes and practise together.", color = MutedSlateGrey,
+            Text(stringResource(R.string.community_description), color = MutedSlateGrey,
                 fontSize = 13.sp)
         }
         // Message Feed rendered via LazyColumn and VoiceMessageBubble
@@ -114,9 +117,9 @@ fun CommunityChatTab(
                             Icon(Icons.Default.Mic, contentDescription = null,
                                 tint = WarmCoral, modifier = Modifier.size(30.dp))
                         }
-                        Text("Your conversations start here", color = PureWhite,
+                        Text(stringResource(R.string.community_empty_title), color = PureWhite,
                             fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Hold the button below to record your first voice note.",
+                        Text(stringResource(R.string.community_empty_desc),
                             color = MutedSlateGrey, fontSize = 13.sp)
                     }
                 }
@@ -129,7 +132,7 @@ fun CommunityChatTab(
             }
         }
 
-        // Bottom Section: Massive 120dp "Hold to Speak" Walkie-Talkie Button
+        // Bottom Section: Massive 120dp stringResource(R.string.community_hold_to_speak) Walkie-Talkie Button
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -178,7 +181,7 @@ fun CommunityChatTab(
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = if (isHoldingToSpeak) "Recording..." else "Hold to Speak",
+                        text = if (isHoldingToSpeak) stringResource(R.string.community_recording) else stringResource(R.string.community_hold_to_speak),
                         color = PureWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
