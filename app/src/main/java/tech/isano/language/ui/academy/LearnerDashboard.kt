@@ -69,7 +69,7 @@ fun LearnerDashboard(
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.learner_headline), color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("$targetLanguage · $startingLevel starting level", color = WarmCoral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.learner_level, targetLanguage, startingLevel), color = WarmCoral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.learner_description),
                 color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp)
         }
