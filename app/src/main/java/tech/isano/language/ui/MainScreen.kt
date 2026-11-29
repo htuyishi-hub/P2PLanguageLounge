@@ -404,107 +404,74 @@ fun ProfileGoogleOneTapTab(
     onBackupAccountClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 22.dp, vertical = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Top Element: Circular Avatar Placeholder (120dp, ElevatedNavy)
-        // Hidden testing trigger: double-tap avatar increments userLevel
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .clip(CircleShape)
-                .background(ElevatedNavy)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { onLevelUp() }
-                    )
-                },
-            contentAlignment = Alignment.Center
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("YOUR SPACE", color = WarmCoral, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text("Profile", color = PureWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("Your learning identity and account settings.", color = MutedSlateGrey, fontSize = 13.sp)
+        }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
         ) {
-            Icon(
-                imageVector = Icons.Default.AccountCircle,
-                contentDescription = "Profile Avatar",
-                tint = MutedSlateGrey,
-                modifier = Modifier.size(90.dp)
-            )
-
-            // Visual Level Indicator Badge on Avatar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(WarmCoral),
-                contentAlignment = Alignment.Center
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(
-                    text = "L$userLevel",
-                    color = PureWhite,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Black
-                )
+                Box(
+                    modifier = Modifier.size(68.dp).clip(CircleShape).background(ObsidianNavy)
+                        .pointerInput(Unit) { detectTapGestures(onDoubleTap = { onLevelUp() }) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.AccountCircle, contentDescription = "Profile avatar",
+                        tint = MutedSlateGrey, modifier = Modifier.size(54.dp))
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Language learner", color = PureWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Learning journey", color = MutedSlateGrey, fontSize = 12.sp)
+                    Text("LEVEL $userLevel", color = WarmCoral, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
             }
         }
-
-        // Middle Element: Massive Screen-Wide Audio Bio Button (Height 100dp, WarmCoral)
-        Button(
+        Text("MAKE YOUR PROFILE YOURS", color = MutedSlateGrey, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Card(
             onClick = onRecordIntroClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = WarmCoral)
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Mic,
-                    contentDescription = null,
-                    tint = PureWhite,
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "RECORD INTRO",
-                    color = PureWhite,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(Modifier.fillMaxWidth().padding(19.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                Icon(Icons.Default.Mic, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Voice introduction", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Let other learners hear how you introduce yourself.", color = MutedSlateGrey, fontSize = 12.sp)
+                }
             }
         }
-
-        // Bottom Element: Standard-Height Google Backup Button (PureWhite, ObsidianNavy text/icon)
-        Button(
+        Text("ACCOUNT", color = MutedSlateGrey, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Card(
             onClick = onBackupAccountClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PureWhite)
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudSync,
-                    contentDescription = null,
-                    tint = ObsidianNavy,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "BACKUP ACCOUNT",
-                    color = ObsidianNavy,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(Modifier.fillMaxWidth().padding(19.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                Icon(Icons.Default.CloudSync, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Account backup", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Keep your account and learning progress protected.", color = MutedSlateGrey, fontSize = 12.sp)
+                }
             }
         }
     }
