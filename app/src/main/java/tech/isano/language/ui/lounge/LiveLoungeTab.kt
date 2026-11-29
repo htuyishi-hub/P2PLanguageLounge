@@ -1,5 +1,8 @@
 package tech.isano.language.ui.lounge
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -200,7 +203,7 @@ private fun PermissionPrimerScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             Text(
-                text = "Tap to turn on your camera & mic",
+                text = stringResource(R.string.lounge_permission),
                 color = PureWhite,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
@@ -224,14 +227,14 @@ fun LiveLoungeTabContent(
     val scanning = uiState is LoungeUiState.Scanning
     val listening = uiState is LoungeUiState.RoomEmpty_Listening
     val title = when (uiState) {
-        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> "Meet the world"
-        LoungeUiState.Scanning -> "Finding your next conversation"
+        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> stringResource(R.string.lounge_idle_title)
+        LoungeUiState.Scanning -> stringResource(R.string.lounge_scanning_title)
         LoungeUiState.RoomEmpty_Listening -> "You're in the lounge"
         is LoungeUiState.Connected -> "Connecting you"
     }
     val subtitle = when (uiState) {
-        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> "Join a live space to practise languages with people around the world."
-        LoungeUiState.Scanning -> "Looking for someone to practise with. You can leave at any time."
+        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> stringResource(R.string.lounge_idle_desc)
+        LoungeUiState.Scanning -> stringResource(R.string.lounge_scanning_desc)
         LoungeUiState.RoomEmpty_Listening -> "The room is quiet for now. Stay a moment or leave whenever you're ready."
         is LoungeUiState.Connected -> "Your conversation is ready."
     }
@@ -241,7 +244,7 @@ fun LiveLoungeTabContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Text("LIVE LOUNGE", color = WarmCoral, fontSize = 11.sp,
+        Text(stringResource(R.string.lounge_eyebrow), color = WarmCoral, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
         Spacer(Modifier.height(16.dp))
         Text(title, color = PureWhite, fontSize = 27.sp, fontWeight = FontWeight.Bold,
@@ -276,7 +279,7 @@ fun LiveLoungeTabContent(
             text = when {
                 scanning -> "SEARCHING  ·  TAP TO CANCEL"
                 listening -> "LISTENING  ·  TAP TO LEAVE"
-                else -> "JOIN THE LOUNGE"
+                else -> stringResource(R.string.lounge_join)
             },
             color = if (scanning || listening) WarmCoral else PureWhite,
             fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp
@@ -284,7 +287,7 @@ fun LiveLoungeTabContent(
         Spacer(Modifier.height(36.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Hearing, contentDescription = null, tint = MutedSlateGrey, modifier = Modifier.size(17.dp))
-            Text("Listen, speak and learn together.", color = MutedSlateGrey, fontSize = 12.sp)
+            Text(stringResource(R.string.lounge_motto), color = MutedSlateGrey, fontSize = 12.sp)
         }
     }
 }
