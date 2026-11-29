@@ -1,12 +1,5 @@
 package tech.isano.language.ui.onboarding
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,24 +12,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AlternateEmail
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backspace
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,12 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import tech.isano.language.ui.NavTab
 import tech.isano.language.ui.theme.ElevatedNavy
 import tech.isano.language.ui.theme.MutedSlateGrey
@@ -57,462 +44,187 @@ import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
 
-/**
- * Sovereign, Zero-Reading Onboarding Flow.
- *
- * Replaces centralized Google Authentication with a 2-step Cryptographic Lockbox flow:
- * - Step 1 (Username): Clean, massive text field to enter a sovereign handle (e.g. isano.tech style).
- * - Step 2 (The Vault): Custom, massive visual numeric keypad (0-9) filling the bottom half.
- *   Strictly no system keyboard. The user taps 4 digits to lock/unlock their account.
- * - Step 3 (Processing): The shifting "Illusion of Labor" icons mask background AES-GCM
- *   encryption and Jami OpenDHT Swarm generation.
- */
-enum class OnboardingStep {
-    USERNAME,
-    VAULT,
-    PROCESSING
-}
+data class LearningPreferences(
+    val targetLanguage: String,
+    val startingLevel: String
+)
+
+private data class LanguageOption(val name: String, val nativeName: String, val code: String)
+
+private val supportedLearningLanguages = listOf(
+    LanguageOption("English", "English", "EN"),
+    LanguageOption("French", "Français", "FR"),
+    LanguageOption("Kinyarwanda", "Ikinyarwanda", "RW"),
+    LanguageOption("Dutch", "Nederlands", "NL"),
+    LanguageOption("Spanish", "Español", "ES"),
+    LanguageOption("German", "Deutsch", "DE"),
+    LanguageOption("Portuguese", "Português", "PT"),
+    LanguageOption("Swahili", "Kiswahili", "SW"),
+    LanguageOption("Arabic", "العربية", "AR"),
+    LanguageOption("Japanese", "日本語", "JA")
+)
+
+private data class LevelOption(val title: String, val detail: String, val code: String)
+
+private val learningLevels = listOf(
+    LevelOption("Starting from zero", "I am new to this language.", "A0"),
+    LevelOption("Beginner", "I know a few words and simple phrases.", "A1"),
+    LevelOption("Elementary", "I can manage familiar everyday topics.", "A2"),
+    LevelOption("Intermediate", "I can communicate in many situations.", "B1"),
+    LevelOption("Upper intermediate", "I can discuss ideas with some confidence.", "B2"),
+    LevelOption("Advanced", "I communicate comfortably and precisely.", "C1")
+)
 
 @Composable
 fun OnboardingScreen(
-    onComplete: (initialTab: NavTab) -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: OnboardingViewModel = viewModel()
+    onComplete: (initialTab: NavTab, preferences: LearningPreferences) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var currentStep by remember { mutableStateOf(OnboardingStep.USERNAME) }
-    var username by remember { mutableStateOf("") }
-    var pin by remember { mutableStateOf("") }
-    var localError by remember { mutableStateOf<String?>(null) }
+    var selectedLanguage by remember { mutableStateOf("English") }
+    var selectedLevel by remember { mutableStateOf("A0") }
+    var step by remember { mutableStateOf(0) }
 
-    val isAuthenticating by viewModel.isAuthenticating.collectAsState()
+    Column(
+        modifier = modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 24.dp, vertical = 22.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(42.dp).clip(RoundedCornerShape(13.dp)).background(WarmCoral),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Language, contentDescription = null, tint = PureWhite, modifier = Modifier.size(24.dp))
+                }
+                Column {
+                    Text("LANGUAGE LOUNGE", color = PureWhite, fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("A world of languages. One journey.", color = MutedSlateGrey, fontSize = 11.sp)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                repeat(2) { index ->
+                    Box(Modifier.weight(1f).height(4.dp).clip(CircleShape)
+                        .background(if (index <= step) WarmCoral else ElevatedNavy))
+                }
+            }
+        }
 
-    AnimatedContent(
-        targetState = if (isAuthenticating || currentStep == OnboardingStep.PROCESSING) {
-            OnboardingStep.PROCESSING
-        } else {
-            currentStep
-        },
-        transitionSpec = {
-            if (targetState == OnboardingStep.PROCESSING || initialState == OnboardingStep.PROCESSING) {
-                fadeIn(animationSpec = tween(500)) togetherWith fadeOut(animationSpec = tween(500))
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            item {
+                Spacer(Modifier.height(18.dp))
+                Text(if (step == 0) "What would you like to learn?" else "Where are you starting?",
+                    color = PureWhite, fontSize = 28.sp, lineHeight = 34.sp,
+                    fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (step == 0) "Choose a language. You can add more languages to your journey later."
+                    else "Choose the level that feels closest today. You can take a placement check and change it anytime.",
+                    color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            if (step == 0) {
+                items(supportedLearningLanguages.size) { index ->
+                    val language = supportedLearningLanguages[index]
+                    SelectableOptionCard(
+                        selected = selectedLanguage == language.name,
+                        onClick = { selectedLanguage = language.name },
+                        leading = language.code,
+                        title = language.name,
+                        subtitle = language.nativeName
+                    )
+                }
             } else {
-                (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-            }
-        },
-        label = "onboarding_vault_flow"
-    ) { step ->
-        when (step) {
-            OnboardingStep.USERNAME -> {
-                UsernameStep(
-                    username = username,
-                    onUsernameChange = {
-                        username = it
-                        localError = null
-                    },
-                    onContinue = {
-                        if (username.trim().isNotEmpty()) {
-                            pin = ""
-                            localError = null
-                            currentStep = OnboardingStep.VAULT
-                        }
-                    },
-                    modifier = modifier
-                )
-            }
-
-            OnboardingStep.VAULT -> {
-                VaultPinStep(
-                    username = username.trim(),
-                    pin = pin,
-                    errorMessage = localError,
-                    onDigitPress = { digit ->
-                        if (pin.length < 4) {
-                            val nextPin = pin + digit
-                            pin = nextPin
-                            localError = null
-                            if (nextPin.length == 4) {
-                                currentStep = OnboardingStep.PROCESSING
-                                viewModel.authenticateWithVault(
-                                    username = username.trim(),
-                                    pin = nextPin,
-                                    onSuccess = {
-                                        onComplete(NavTab.LOUNGE)
-                                    },
-                                    onError = { err ->
-                                        localError = err
-                                        pin = ""
-                                        currentStep = OnboardingStep.VAULT
-                                    }
-                                )
+                item {
+                    Card(shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Icon(Icons.Default.Language, null, tint = WarmCoral)
+                            Column {
+                                Text("Learning $selectedLanguage", color = PureWhite, fontWeight = FontWeight.SemiBold)
+                                Text("Your selected language", color = MutedSlateGrey, fontSize = 12.sp)
                             }
                         }
-                    },
-                    onBackspacePress = {
-                        if (pin.isNotEmpty()) {
-                            pin = pin.dropLast(1)
-                            localError = null
-                        }
-                    },
-                    onClearPress = {
-                        pin = ""
-                        localError = null
-                    },
-                    onBack = {
-                        currentStep = OnboardingStep.USERNAME
-                    },
-                    modifier = modifier
-                )
-            }
-
-            OnboardingStep.PROCESSING -> {
-                MagicLoadingOverlay(modifier = modifier)
+                    }
+                }
+                items(learningLevels.size) { index ->
+                    val level = learningLevels[index]
+                    SelectableOptionCard(
+                        selected = selectedLevel == level.code,
+                        onClick = { selectedLevel = level.code },
+                        leading = level.code,
+                        title = level.title,
+                        subtitle = level.detail
+                    )
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.TrendingUp, null, tint = WarmCoral, modifier = Modifier.size(18.dp))
+                        Text("Your level is a starting point, not a limit.", color = MutedSlateGrey, fontSize = 12.sp)
+                    }
+                }
             }
         }
-    }
-}
 
-// -------------------------------------------------------------------------
-// Step 1: USERNAME (Massive Clean Handle Input)
-// -------------------------------------------------------------------------
-
-@Composable
-private fun UsernameStep(
-    username: String,
-    onUsernameChange: (String) -> Unit,
-    onContinue: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(24.dp)
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Header Section
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Language,
-                    contentDescription = "Language Lounge",
-                    tint = WarmCoral,
-                    modifier = Modifier.size(96.dp)
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Text(
-                    text = "LANGUAGE LOUNGE",
-                    color = PureWhite,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Sovereign, Zero-Server Language Exchange",
-                    color = MutedSlateGrey,
-                    fontSize = 15.sp,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            // Input Section
-            Column(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Choose Your Handle",
-                    color = PureWhite,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Enter your username to access or create your sovereign P2P vault",
-                    color = MutedSlateGrey,
-                    fontSize = 14.sp
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                OutlinedTextField(
-                    value = username,
-                    onValueChange = { input ->
-                        onUsernameChange(input.filter { it.isLetterOrDigit() || it == '_' || it == '.' })
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(76.dp),
-                    textStyle = TextStyle(
-                        color = PureWhite,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    ),
-                    placeholder = {
-                        Text(
-                            text = "username",
-                            color = MutedSlateGrey,
-                            fontSize = 22.sp
-                        )
-                    },
-                    leadingIcon = {
-                        Icon(
-                            imageVector = Icons.Default.AlternateEmail,
-                            contentDescription = null,
-                            tint = WarmCoral,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = WarmCoral,
-                        unfocusedBorderColor = ElevatedNavy,
-                        focusedContainerColor = ElevatedNavy,
-                        unfocusedContainerColor = ElevatedNavy,
-                        cursorColor = WarmCoral
-                    )
-                )
-            }
-
-            // Continue Button (Height 88dp)
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Button(
-                onClick = onContinue,
-                enabled = username.trim().isNotEmpty(),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(88.dp)
-                    .padding(bottom = 12.dp),
-                shape = RoundedCornerShape(28.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = WarmCoral,
-                    contentColor = PureWhite,
-                    disabledContainerColor = ElevatedNavy.copy(alpha = 0.5f),
-                    disabledContentColor = MutedSlateGrey
-                ),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+                onClick = {
+                    if (step == 0) step = 1
+                    else onComplete(NavTab.ACADEMY, LearningPreferences(selectedLanguage, selectedLevel))
+                },
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+                shape = RoundedCornerShape(17.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = WarmCoral, contentColor = PureWhite)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Lock,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(32.dp)
-                    )
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = "ENTER VAULT",
-                        color = PureWhite,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black
-                    )
-                }
+                Text(if (step == 0) "Continue" else "Build my learning path",
+                    fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            }
+            if (step == 1) {
+                Text("You can adjust your language and level later in your profile.",
+                    color = MutedSlateGrey, fontSize = 11.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth())
             }
         }
     }
 }
 
-// -------------------------------------------------------------------------
-// Step 2: THE VAULT (Custom Visual Keypad Filling Bottom Half)
-// -------------------------------------------------------------------------
-
 @Composable
-private fun VaultPinStep(
-    username: String,
-    pin: String,
-    errorMessage: String?,
-    onDigitPress: (String) -> Unit,
-    onBackspacePress: () -> Unit,
-    onClearPress: () -> Unit,
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier
+private fun SelectableOptionCard(
+    selected: Boolean,
+    onClick: () -> Unit,
+    leading: String,
+    title: String,
+    subtitle: String
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(horizontal = 24.dp, vertical = 16.dp)
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(17.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) WarmCoral else ElevatedNavy
+        ),
+        colors = CardDefaults.cardColors(
+            containerColor = if (selected) WarmCoral.copy(alpha = 0.12f) else ElevatedNavy
+        )
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            // Top Half: The Vault Lock Header & Indicators
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(0.9f),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                // Back Button
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Start
-                ) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ArrowBack,
-                            contentDescription = "Back",
-                            tint = PureWhite,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = WarmCoral,
-                    modifier = Modifier.size(52.dp)
-                )
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Text(
-                    text = "THE VAULT",
-                    color = PureWhite,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "@$username",
-                    color = WarmCoral,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                Text(
-                    text = "Tap 4 digits to lock or unlock your account",
-                    color = MutedSlateGrey,
-                    fontSize = 14.sp,
-                    textAlign = TextAlign.Center
-                )
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // 4 PIN Dots Indicator
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    for (i in 0 until 4) {
-                        val isFilled = i < pin.length
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(CircleShape)
-                                .background(if (isFilled) WarmCoral else ElevatedNavy)
-                        )
-                    }
-                }
-
-                if (errorMessage != null) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Text(
-                        text = errorMessage,
-                        color = WarmCoral,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center
-                    )
-                }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            Box(Modifier.size(42.dp).clip(RoundedCornerShape(12.dp))
+                .background(if (selected) WarmCoral else ObsidianNavy),
+                contentAlignment = Alignment.Center) {
+                Text(leading, color = PureWhite, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
-
-            // Bottom Half: Massive Visual Numeric Keypad (Fills bottom half, no system keyboard)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1.1f)
-                    .padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
-            ) {
-                val rows = listOf(
-                    listOf("1", "2", "3"),
-                    listOf("4", "5", "6"),
-                    listOf("7", "8", "9"),
-                    listOf("C", "0", "BACK")
-                )
-
-                rows.forEach { row ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        row.forEach { key ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(66.dp)
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(ElevatedNavy)
-                                    .clickable {
-                                        when (key) {
-                                            "BACK" -> onBackspacePress()
-                                            "C" -> onClearPress()
-                                            else -> onDigitPress(key)
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                when (key) {
-                                    "BACK" -> {
-                                        Icon(
-                                            imageVector = Icons.Default.Backspace,
-                                            contentDescription = "Backspace",
-                                            tint = PureWhite,
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
-                                    "C" -> {
-                                        Text(
-                                            text = "C",
-                                            color = WarmCoral,
-                                            fontSize = 24.sp,
-                                            fontWeight = FontWeight.Black
-                                        )
-                                    }
-                                    else -> {
-                                        Text(
-                                            text = key,
-                                            color = PureWhite,
-                                            fontSize = 26.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = PureWhite, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = MutedSlateGrey, fontSize = 12.sp)
+            }
+            if (selected) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(WarmCoral))
             }
         }
     }
