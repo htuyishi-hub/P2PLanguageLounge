@@ -40,6 +40,7 @@ android {
 }
 
 dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.1")
     implementation(project(":core-engine"))
     implementation(project(":feature-matchmaking"))
     implementation(project(":feature-canvas"))
