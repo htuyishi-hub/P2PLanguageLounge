@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">P2P Language Lounge</string>
+    <string name="nav_academy">Academy</string>
+    <string name="nav_community">Community</string>
+    <string name="nav_lounge">Live Lounge</string>
+    <string name="nav_profile">Profile</string>
+    <string name="settings_app_language">App language</string>
+    <string name="settings_app_language_hint">Choose the language used for navigation and app controls.</string>
+    <string name="language_english">English</string>
+    <string name="language_french">Français</string>
+    <string name="language_kinyarwanda">Kinyarwanda</string>
+    <string name="language_dutch">Nederlands</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_portuguese">Português</string>
+    <string name="language_swahili">Kiswahili</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_system_default">Use device language</string>
 </resources>
