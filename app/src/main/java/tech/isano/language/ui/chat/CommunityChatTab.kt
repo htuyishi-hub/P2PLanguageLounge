@@ -39,6 +39,7 @@ import tech.isano.language.core.engine.audio.VoiceNoteRecorder
 import tech.isano.language.core.engine.jami.JamiDaemon
 import tech.isano.language.core.engine.jami.JamiDaemonImpl
 import tech.isano.language.ui.theme.ElevatedNavy
+import tech.isano.language.ui.theme.MutedSlateGrey
 import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
