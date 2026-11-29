@@ -35,12 +35,19 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import tech.isano.language.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +80,11 @@ import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
 
-enum class NavTab(val icon: ImageVector, val label: String) {
-    ACADEMY(Icons.Default.School, "Academy"),
-    COMMUNITY(Icons.Default.Mic, "Chat"),
-    LOUNGE(Icons.Default.Videocam, "Live Lounge"),
-    PROFILE(Icons.Default.AccountCircle, "Profile");
+enum class NavTab(val icon: ImageVector, val labelRes: Int) {
+    ACADEMY(Icons.Default.School, R.string.nav_academy),
+    COMMUNITY(Icons.Default.Mic, R.string.nav_community),
+    LOUNGE(Icons.Default.Videocam, R.string.nav_lounge),
+    PROFILE(Icons.Default.AccountCircle, R.string.nav_profile);
 
     companion object {
         val LEARN get() = ACADEMY
@@ -118,6 +125,7 @@ fun MainScreen(
     val unlockedTabs = remember(userLevel.intValue) { getUnlockedTabs(userLevel.intValue) }
 
     var selectedTab by remember { mutableStateOf(initialTab) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
     var academyView by remember { mutableStateOf(AcademyView.ROLE_SPLIT) }
     val loungeUiState = loungeViewModel?.uiState?.collectAsState()?.value ?: LoungeUiState.Idle
 
@@ -149,6 +157,13 @@ fun MainScreen(
                 .padding(innerPadding)
                 .background(ObsidianNavy)
         ) {
+            androidx.compose.material3.IconButton(
+                onClick = { showLanguagePicker = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            ) {
+                Icon(Icons.Default.Language, contentDescription = stringResource(R.string.settings_app_language), tint = PureWhite)
+            }
+            if (showLanguagePicker) AppLanguageDialog(onDismiss = { showLanguagePicker = false })
             when (selectedTab) {
                 NavTab.LOUNGE -> {
                     if (loungeViewModel != null) {
@@ -283,7 +298,7 @@ private fun PillarTabItem(
         ) {
             Icon(
                 imageVector = tab.icon,
-                contentDescription = tab.label,
+                contentDescription = stringResource(tab.labelRes),
                 tint = if (isSelected) PureWhite else MutedSlateGrey,
                 modifier = Modifier.size(32.dp)
             )
@@ -292,12 +307,51 @@ private fun PillarTabItem(
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = tab.label,
+            text = stringResource(tab.labelRes),
             color = if (isSelected) PureWhite else MutedSlateGrey,
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
+}
+
+
+@Composable
+private fun AppLanguageDialog(onDismiss: () -> Unit) {
+    val languages = listOf(
+        "en" to R.string.language_english,
+        "fr" to R.string.language_french,
+        "rw" to R.string.language_kinyarwanda,
+        "nl" to R.string.language_dutch,
+        "es" to R.string.language_spanish,
+        "sw" to R.string.language_swahili
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_app_language)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.settings_app_language_hint), color = MutedSlateGrey)
+                languages.forEach { (tag, label) ->
+                    TextButton(
+                        onClick = {
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(label)) }
+                }
+                TextButton(
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.language_system_default)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
 }
 
 // -------------------------------------------------------------------------
