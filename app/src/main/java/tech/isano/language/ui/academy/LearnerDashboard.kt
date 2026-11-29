@@ -1,5 +1,8 @@
 package tech.isano.language.ui.academy
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -54,20 +57,20 @@ fun LearnerDashboard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onNavigateBack, modifier = Modifier.size(44.dp)
                 .clip(CircleShape).background(ElevatedNavy)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back",
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back),
                     tint = PureWhite, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.size(14.dp))
             Column {
-                Text("LEARNER SPACE", color = WarmCoral, fontSize = 10.sp,
+                Text(stringResource(R.string.learner_eyebrow), color = WarmCoral, fontSize = 10.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                Text("Your learning", color = PureWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.learner_title), color = PureWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Make every session count.", color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.learner_headline), color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("$targetLanguage · $startingLevel starting level", color = WarmCoral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            Text("Build confidence through guided practice and real conversations.",
+            Text(stringResource(R.string.learner_description),
                 color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp)
         }
         Card(onClick = onJoinLiveClass, modifier = Modifier.fillMaxWidth(),
@@ -80,17 +83,17 @@ fun LearnerDashboard(
                     Icon(Icons.Default.PlayArrow, null, tint = PureWhite, modifier = Modifier.size(32.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Join a live class", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Learn with teachers and other students.", color = PureWhite.copy(alpha = 0.9f), fontSize = 13.sp)
+                    Text(stringResource(R.string.learner_join_class), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.learner_join_description), color = PureWhite.copy(alpha = 0.9f), fontSize = 13.sp)
                 }
             }
         }
-        Text("PRACTICE YOUR SKILLS", color = MutedSlateGrey, fontSize = 11.sp,
+        Text(stringResource(R.string.learner_practice), color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         listOf(
-            Triple(Icons.Default.MenuBook, "Reading & vocabulary", "Grow your words and understanding."),
-            Triple(Icons.Default.Headphones, "Listening practice", "Train your ear with real speech."),
-            Triple(Icons.Default.Mic, "Speaking practice", "Build confidence using your voice.")
+            Triple(Icons.Default.MenuBook, stringResource(R.string.learner_reading), stringResource(R.string.learner_reading_desc)),
+            Triple(Icons.Default.Headphones, stringResource(R.string.learner_listening), stringResource(R.string.learner_listening_desc)),
+            Triple(Icons.Default.Mic, stringResource(R.string.learner_speaking), stringResource(R.string.learner_speaking_desc))
         ).forEach { (icon, title, description) ->
             Card(modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
@@ -108,7 +111,7 @@ fun LearnerDashboard(
         Spacer(Modifier.height(2.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.School, null, tint = WarmCoral, modifier = Modifier.size(17.dp))
-            Text("Your pace. Your progress. Your language journey.", color = MutedSlateGrey, fontSize = 12.sp)
+            Text(stringResource(R.string.learner_motto), color = MutedSlateGrey, fontSize = 12.sp)
         }
     }
 }
