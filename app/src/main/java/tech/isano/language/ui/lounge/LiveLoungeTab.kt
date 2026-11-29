@@ -236,7 +236,7 @@ fun LiveLoungeTabContent(
         LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> stringResource(R.string.lounge_idle_desc)
         LoungeUiState.Scanning -> stringResource(R.string.lounge_scanning_desc)
         LoungeUiState.RoomEmpty_Listening -> "The room is quiet for now. Stay a moment or leave whenever you're ready."
-        is LoungeUiState.Connected -> "Your conversation is ready."
+        is LoungeUiState.Connected -> stringResource(R.string.lounge_connected_desc)
     }
     Column(
         modifier = modifier.fillMaxSize().background(ObsidianNavy)
@@ -277,8 +277,8 @@ fun LiveLoungeTabContent(
         Spacer(Modifier.height(22.dp))
         Text(
             text = when {
-                scanning -> "SEARCHING  ·  TAP TO CANCEL"
-                listening -> "LISTENING  ·  TAP TO LEAVE"
+                scanning -> stringResource(R.string.lounge_searching)
+                listening -> stringResource(R.string.lounge_listening)
                 else -> stringResource(R.string.lounge_join)
             },
             color = if (scanning || listening) WarmCoral else PureWhite,
