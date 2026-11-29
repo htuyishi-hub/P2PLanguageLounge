@@ -309,8 +309,6 @@ private fun AppLanguageDialog(onDismiss: () -> Unit) {
         "fr" to R.string.language_french,
         "rw" to R.string.language_kinyarwanda,
         "nl" to R.string.language_dutch,
-        "es" to R.string.language_spanish,
-        "sw" to R.string.language_swahili
     )
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -336,7 +334,7 @@ private fun AppLanguageDialog(onDismiss: () -> Unit) {
                 ) { Text(stringResource(R.string.language_system_default)) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
     )
 }
 
@@ -354,10 +352,10 @@ fun AcademyTab(
             .padding(horizontal = 22.dp, vertical = 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Text("YOUR LANGUAGE JOURNEY", color = WarmCoral, fontSize = 11.sp,
+        Text(stringResource(R.string.academy_eyebrow), color = WarmCoral, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-        Text("Learn. Connect. Grow.", color = PureWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
-        Text("Build real-world confidence in a new language, one step at a time.",
+        Text(stringResource(R.string.academy_title), color = PureWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.academy_description),
             color = MutedSlateGrey, fontSize = 15.sp, lineHeight = 22.sp)
         Spacer(Modifier.height(8.dp))
         Card(onClick = onLearnClick, modifier = Modifier.fillMaxWidth(),
@@ -369,9 +367,9 @@ fun AcademyTab(
                     Icon(Icons.Default.MenuBook, null, tint = WarmCoral, modifier = Modifier.size(28.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Continue learning", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Follow your level and make steady progress.", color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
-                    Text("EXPLORE LEARNING  →", color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                    Text(stringResource(R.string.academy_learn_title), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.academy_learn_description), color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(stringResource(R.string.academy_learn_action), color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                 }
             }
         }
@@ -384,9 +382,9 @@ fun AcademyTab(
                     Icon(Icons.Default.School, null, tint = PureWhite, modifier = Modifier.size(28.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Teach a language", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Share your knowledge with learners worldwide.", color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
-                    Text("TEACH WITH US  →", color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                    Text(stringResource(R.string.academy_teach_title), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.academy_teach_description), color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(stringResource(R.string.academy_teach_action), color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
                 }
             }
         }
@@ -409,10 +407,10 @@ fun ProfileGoogleOneTapTab(
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("YOUR SPACE", color = WarmCoral, fontSize = 11.sp,
+            Text(stringResource(R.string.profile_eyebrow), color = WarmCoral, fontSize = 11.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
-            Text("Profile", color = PureWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Your learning identity and account settings.", color = MutedSlateGrey, fontSize = 13.sp)
+            Text(stringResource(R.string.profile_title), color = PureWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.profile_description), color = MutedSlateGrey, fontSize = 13.sp)
         }
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -432,14 +430,14 @@ fun ProfileGoogleOneTapTab(
                         tint = MutedSlateGrey, modifier = Modifier.size(54.dp))
                 }
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Language learner", color = PureWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Learning journey", color = MutedSlateGrey, fontSize = 12.sp)
-                    Text("STARTING LEVEL $userLevel", color = WarmCoral, fontSize = 11.sp,
+                    Text(stringResource(R.string.profile_learner), color = PureWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_journey), color = MutedSlateGrey, fontSize = 12.sp)
+                    Text(stringResource(R.string.profile_level, userLevel), color = WarmCoral, fontSize = 11.sp,
                         fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 }
             }
         }
-        Text("MAKE YOUR PROFILE YOURS", color = MutedSlateGrey, fontSize = 11.sp,
+        Text(stringResource(R.string.profile_customize), color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -450,12 +448,12 @@ fun ProfileGoogleOneTapTab(
                 horizontalArrangement = Arrangement.spacedBy(15.dp)) {
                 Icon(Icons.Default.Mic, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Voice introduction", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Voice introductions will be available soon.", color = MutedSlateGrey, fontSize = 12.sp)
+                    Text(stringResource(R.string.profile_voice), color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_voice_desc), color = MutedSlateGrey, fontSize = 12.sp)
                 }
             }
         }
-        Text("ACCOUNT", color = MutedSlateGrey, fontSize = 11.sp,
+        Text(stringResource(R.string.profile_account), color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -466,8 +464,8 @@ fun ProfileGoogleOneTapTab(
                 horizontalArrangement = Arrangement.spacedBy(15.dp)) {
                 Icon(Icons.Default.CloudSync, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Account backup", color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Account sync will be available with secure sign-in.", color = MutedSlateGrey, fontSize = 12.sp)
+                    Text(stringResource(R.string.profile_backup), color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_backup_desc), color = MutedSlateGrey, fontSize = 12.sp)
                 }
             }
         }
