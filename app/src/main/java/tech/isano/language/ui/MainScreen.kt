@@ -114,6 +114,8 @@ fun getUnlockedTabs(level: Int): List<NavTab> {
 @Composable
 fun MainScreen(
     initialTab: NavTab = NavTab.ACADEMY,
+    targetLanguage: String = "English",
+    startingLevel: String = "A0",
     loungeViewModel: LoungeViewModel? = null,
     onNavigateToCanvas: () -> Unit = {},
     onNavigateToTeacherClass: () -> Unit = onNavigateToCanvas
@@ -195,6 +197,8 @@ fun MainScreen(
                         }
                         AcademyView.LEARNER -> {
                             LearnerDashboard(
+                                targetLanguage = targetLanguage,
+                                startingLevel = startingLevel,
                                 onJoinLiveClass = onNavigateToCanvas,
                                 onNavigateBack = { academyView = AcademyView.ROLE_SPLIT }
                             )
