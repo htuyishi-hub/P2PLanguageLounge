@@ -1,5 +1,8 @@
 package tech.isano.language.ui.academy
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -51,19 +54,19 @@ fun TeacherDashboard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onNavigateBack, modifier = Modifier.size(44.dp)
                 .clip(CircleShape).background(ElevatedNavy)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back",
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back),
                     tint = PureWhite, modifier = Modifier.size(21.dp))
             }
             Spacer(Modifier.size(14.dp))
             Column {
-                Text("TEACHER SPACE", color = WarmCoral, fontSize = 10.sp,
+                Text(stringResource(R.string.teacher_eyebrow), color = WarmCoral, fontSize = 10.sp,
                     fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
-                Text("Teaching hub", color = PureWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.teacher_title), color = PureWhite, fontSize = 23.sp, fontWeight = FontWeight.Bold)
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Inspire the next conversation.", color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Bring learners together and make language practice meaningful.",
+            Text(stringResource(R.string.teacher_headline), color = PureWhite, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.teacher_description),
                 color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp)
         }
         Card(onClick = onStartLiveClass, modifier = Modifier.fillMaxWidth(),
@@ -76,18 +79,18 @@ fun TeacherDashboard(
                     Icon(Icons.Default.VideoCall, null, tint = PureWhite, modifier = Modifier.size(30.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Start a live class", color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text("Meet your learners in a live session.", color = PureWhite.copy(alpha = 0.9f), fontSize = 13.sp)
+                    Text(stringResource(R.string.teacher_start_class), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.teacher_start_description), color = PureWhite.copy(alpha = 0.9f), fontSize = 13.sp)
                 }
                 Icon(Icons.Default.Add, null, tint = PureWhite, modifier = Modifier.size(22.dp))
             }
         }
-        Text("YOUR TEACHING TOOLS", color = MutedSlateGrey, fontSize = 11.sp,
+        Text(stringResource(R.string.teacher_tools), color = MutedSlateGrey, fontSize = 11.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
         listOf(
-            Triple(Icons.Default.Groups, "Learner community", "Connect with students around the world."),
-            Triple(Icons.Default.MenuBook, "Learning materials", "Organise lessons and practice resources."),
-            Triple(Icons.Default.School, "Your teaching profile", "Share your expertise and languages.")
+            Triple(Icons.Default.Groups, stringResource(R.string.teacher_community), stringResource(R.string.teacher_community_desc)),
+            Triple(Icons.Default.MenuBook, stringResource(R.string.teacher_materials), stringResource(R.string.teacher_materials_desc)),
+            Triple(Icons.Default.School, stringResource(R.string.teacher_profile), stringResource(R.string.teacher_profile_desc))
         ).forEach { (icon, title, description) ->
             Card(onClick = onStartLiveClass, modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
