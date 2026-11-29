@@ -106,11 +106,9 @@ enum class AcademyView {
  * Level 3+: LEARN, CHAT, TALK (Live Lounge), PROFILE
  */
 fun getUnlockedTabs(level: Int): List<NavTab> {
-    return when {
-        level <= 1 -> listOf(NavTab.ACADEMY, NavTab.PROFILE)
-        level == 2 -> listOf(NavTab.ACADEMY, NavTab.COMMUNITY, NavTab.PROFILE)
-        else -> listOf(NavTab.ACADEMY, NavTab.COMMUNITY, NavTab.LOUNGE, NavTab.PROFILE)
-    }
+    // Core destinations remain available to every learner; progression unlocks
+    // learning content, not access to the app's navigation.
+    return NavTab.values().toList()
 }
 
 @Composable
