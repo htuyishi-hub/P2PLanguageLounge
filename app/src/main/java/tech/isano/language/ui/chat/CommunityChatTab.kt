@@ -1,5 +1,8 @@
 package tech.isano.language.ui.chat
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +42,7 @@ import tech.isano.language.core.engine.audio.VoiceNoteRecorder
 import tech.isano.language.core.engine.jami.JamiDaemon
 import tech.isano.language.core.engine.jami.JamiDaemonImpl
 import tech.isano.language.ui.theme.ElevatedNavy
+import tech.isano.language.ui.theme.MutedSlateGrey
 import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
@@ -48,7 +52,7 @@ import java.io.File
  * Community Chat Tab: Decentralized, asynchronous Walkie-Talkie voice messaging.
  *
  * ZERO-READING UX:
- * - Uses a massive 120dp "Hold to Speak" button powered by gesture detection.
+ * - Uses a massive 120dp stringResource(R.string.community_hold_to_speak) button powered by gesture detection.
  * - Streams recorded audio files directly over Jami Swarms via [VoiceNoteRecorder].
  * - Incoming audio files are received over Jami Swarm channels and rendered in the message feed
  *   using [VoiceMessageBubble] with native MediaPlayer playback.
@@ -77,10 +81,19 @@ fun CommunityChatTab(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
+        modifier = modifier.fillMaxSize().background(ObsidianNavy)
     ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(stringResource(R.string.community_eyebrow), color = WarmCoral, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text(stringResource(R.string.community_title), color = PureWhite, fontSize = 25.sp,
+                fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.community_description), color = MutedSlateGrey,
+                fontSize = 13.sp)
+        }
         // Message Feed rendered via LazyColumn and VoiceMessageBubble
         LazyColumn(
             modifier = Modifier
@@ -89,6 +102,28 @@ fun CommunityChatTab(
                 .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (messages.isEmpty()) {
+                item {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 34.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(20.dp))
+                                .background(ElevatedNavy),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Mic, contentDescription = null,
+                                tint = WarmCoral, modifier = Modifier.size(30.dp))
+                        }
+                        Text(stringResource(R.string.community_empty_title), color = PureWhite,
+                            fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.community_empty_desc),
+                            color = MutedSlateGrey, fontSize = 13.sp)
+                    }
+                }
+            }
             items(messages) { (file, isSentByMe) ->
                 VoiceMessageBubble(
                     file = file,
@@ -97,7 +132,7 @@ fun CommunityChatTab(
             }
         }
 
-        // Bottom Section: Massive 120dp "Hold to Speak" Walkie-Talkie Button
+        // Bottom Section: Massive 120dp stringResource(R.string.community_hold_to_speak) Walkie-Talkie Button
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -146,7 +181,7 @@ fun CommunityChatTab(
                     )
                     Spacer(modifier = Modifier.width(16.dp))
                     Text(
-                        text = if (isHoldingToSpeak) "Recording..." else "Hold to Speak",
+                        text = if (isHoldingToSpeak) stringResource(R.string.community_recording) else stringResource(R.string.community_hold_to_speak),
                         color = PureWhite,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold

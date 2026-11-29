@@ -1,5 +1,8 @@
 package tech.isano.language.ui.lounge
 
+import tech.isano.language.R
+import androidx.compose.ui.res.stringResource
+
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -200,7 +203,7 @@ private fun PermissionPrimerScreen(
             Spacer(modifier = Modifier.height(48.dp))
 
             Text(
-                text = "Tap to turn on your camera & mic",
+                text = stringResource(R.string.lounge_permission),
                 color = PureWhite,
                 fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
@@ -218,185 +221,73 @@ fun LiveLoungeTabContent(
     onOpenCanvas: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    // 4. Connected State: Automatic instant bridge into Face-to-Face Video Canvas session
     LaunchedEffect(uiState) {
-        if (uiState is LoungeUiState.Connected) {
-            onOpenCanvas()
-        }
+        if (uiState is LoungeUiState.Connected) onOpenCanvas()
     }
-
-    val isScanning = uiState is LoungeUiState.Scanning
-    val isListening = uiState is LoungeUiState.RoomEmpty_Listening
-    val interactionSource = remember { MutableInteractionSource() }
-
-    // Radar infinite transition for scanning wave ripples
-    val radarTransition = rememberInfiniteTransition(label = "radar_transition")
-
-    val wave1 by radarTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave1"
-    )
-
-    val wave2 by radarTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, delayMillis = 800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave2"
-    )
-
-    val wave3 by radarTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2400, delayMillis = 1600, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wave3"
-    )
-
-    // Breathing pulse for quiet room listening state
-    val breathingTransition = rememberInfiniteTransition(label = "breathing_transition")
-    val breathingAlpha by breathingTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "breathing_alpha"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(ObsidianNavy),
-        contentAlignment = Alignment.Center
+    val scanning = uiState is LoungeUiState.Scanning
+    val listening = uiState is LoungeUiState.RoomEmpty_Listening
+    val title = when (uiState) {
+        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> stringResource(R.string.lounge_idle_title)
+        LoungeUiState.Scanning -> stringResource(R.string.lounge_scanning_title)
+        LoungeUiState.RoomEmpty_Listening -> "You're in the lounge"
+        is LoungeUiState.Connected -> "Connecting you"
+    }
+    val subtitle = when (uiState) {
+        LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> stringResource(R.string.lounge_idle_desc)
+        LoungeUiState.Scanning -> stringResource(R.string.lounge_scanning_desc)
+        LoungeUiState.RoomEmpty_Listening -> "The room is quiet for now. Stay a moment or leave whenever you're ready."
+        is LoungeUiState.Connected -> stringResource(R.string.lounge_connected_desc)
+    }
+    Column(
+        modifier = modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 24.dp, vertical = 26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        // 2. Scanning State: Concentric radar circles expanding from 1f to 2.2f with alpha fade
-        if (isScanning) {
-            listOf(wave1, wave2, wave3).forEach { waveProgress ->
-                val waveScale = 1f + (waveProgress * 1.2f)
-                val waveAlpha = (1f - waveProgress) * 0.5f
-
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .scale(waveScale)
-                        .graphicsLayer { alpha = waveAlpha }
-                        .clip(CircleShape)
-                        .background(WarmCoral)
-                )
-            }
-        }
-
-        // 3. RoomEmpty_Listening State: Ambient breathing halo
-        if (isListening) {
-            Box(
-                modifier = Modifier
-                    .size(170.dp)
-                    .graphicsLayer { alpha = breathingAlpha }
-                    .clip(CircleShape)
-                    .border(BorderStroke(2.dp, WarmCoral.copy(alpha = breathingAlpha)), CircleShape)
+        Text(stringResource(R.string.lounge_eyebrow), color = WarmCoral, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Spacer(Modifier.height(16.dp))
+        Text(title, color = PureWhite, fontSize = 27.sp, fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center)
+        Spacer(Modifier.height(10.dp))
+        Text(subtitle, color = MutedSlateGrey, fontSize = 14.sp, lineHeight = 21.sp,
+            textAlign = TextAlign.Center)
+        Spacer(Modifier.height(38.dp))
+        Box(
+            modifier = Modifier.size(164.dp).clip(CircleShape)
+                .background(if (listening) ElevatedNavy else WarmCoral)
+                .then(if (listening) Modifier.border(BorderStroke(2.dp, WarmCoral), CircleShape) else Modifier)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = if (scanning || listening) onLeaveLobby else onJoinLobby
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = when {
+                    listening -> Icons.Default.Hearing
+                    else -> Icons.Default.CellTower
+                },
+                contentDescription = if (scanning || listening) "Leave lounge" else "Join lounge",
+                tint = if (listening) WarmCoral else PureWhite,
+                modifier = Modifier.size(66.dp)
             )
         }
-
-        // Central Action Button (Visual-first touch target)
-        when (uiState) {
-            LoungeUiState.Idle, LoungeUiState.PermissionPrimer -> {
-                // 1. Idle State: Massive WarmCoral button (size 150dp), CellTower icon (size 80dp)
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .clip(CircleShape)
-                        .background(WarmCoral)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = onJoinLobby
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CellTower,
-                        contentDescription = "Drop In",
-                        tint = PureWhite,
-                        modifier = Modifier.size(80.dp)
-                    )
-                }
-            }
-
-            LoungeUiState.Scanning -> {
-                // Scanning: Active pulsing anchor with cancel affordance on tap
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .clip(CircleShape)
-                        .background(WarmCoral)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = onLeaveLobby
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CellTower,
-                        contentDescription = "Scanning",
-                        tint = PureWhite,
-                        modifier = Modifier.size(80.dp)
-                    )
-                }
-            }
-
-            LoungeUiState.RoomEmpty_Listening -> {
-                // 3. RoomEmpty_Listening State: Shrunk slightly (130dp), ElevatedNavy, MutedSlateGrey border, Hearing icon
-                Box(
-                    modifier = Modifier
-                        .size(130.dp)
-                        .clip(CircleShape)
-                        .background(ElevatedNavy)
-                        .border(BorderStroke(3.dp, MutedSlateGrey), CircleShape)
-                        .clickable(
-                            interactionSource = interactionSource,
-                            indication = null,
-                            onClick = onLeaveLobby
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Hearing,
-                        contentDescription = "Listening",
-                        tint = WarmCoral,
-                        modifier = Modifier.size(70.dp)
-                    )
-                }
-            }
-
-            is LoungeUiState.Connected -> {
-                // Connected State: Immediate bridge indicator
-                Box(
-                    modifier = Modifier
-                        .size(150.dp)
-                        .clip(CircleShape)
-                        .background(WarmCoral),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.CellTower,
-                        contentDescription = "Connected",
-                        tint = PureWhite,
-                        modifier = Modifier.size(80.dp)
-                    )
-                }
-            }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            text = when {
+                scanning -> stringResource(R.string.lounge_searching)
+                listening -> stringResource(R.string.lounge_listening)
+                else -> stringResource(R.string.lounge_join)
+            },
+            color = if (scanning || listening) WarmCoral else PureWhite,
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp
+        )
+        Spacer(Modifier.height(36.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Default.Hearing, contentDescription = null, tint = MutedSlateGrey, modifier = Modifier.size(17.dp))
+            Text(stringResource(R.string.lounge_motto), color = MutedSlateGrey, fontSize = 12.sp)
         }
     }
 }

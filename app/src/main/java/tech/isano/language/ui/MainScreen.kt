@@ -35,12 +35,19 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
+import tech.isano.language.R
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,11 +80,11 @@ import tech.isano.language.ui.theme.ObsidianNavy
 import tech.isano.language.ui.theme.PureWhite
 import tech.isano.language.ui.theme.WarmCoral
 
-enum class NavTab(val icon: ImageVector, val label: String) {
-    ACADEMY(Icons.Default.School, "Academy"),
-    COMMUNITY(Icons.Default.Mic, "Chat"),
-    LOUNGE(Icons.Default.Videocam, "Live Lounge"),
-    PROFILE(Icons.Default.AccountCircle, "Profile");
+enum class NavTab(val icon: ImageVector, val labelRes: Int) {
+    ACADEMY(Icons.Default.School, R.string.nav_academy),
+    COMMUNITY(Icons.Default.Mic, R.string.nav_community),
+    LOUNGE(Icons.Default.Videocam, R.string.nav_lounge),
+    PROFILE(Icons.Default.AccountCircle, R.string.nav_profile);
 
     companion object {
         val LEARN get() = ACADEMY
@@ -99,16 +106,16 @@ enum class AcademyView {
  * Level 3+: LEARN, CHAT, TALK (Live Lounge), PROFILE
  */
 fun getUnlockedTabs(level: Int): List<NavTab> {
-    return when {
-        level <= 1 -> listOf(NavTab.ACADEMY, NavTab.PROFILE)
-        level == 2 -> listOf(NavTab.ACADEMY, NavTab.COMMUNITY, NavTab.PROFILE)
-        else -> listOf(NavTab.ACADEMY, NavTab.COMMUNITY, NavTab.LOUNGE, NavTab.PROFILE)
-    }
+    // Core destinations remain available to every learner; progression unlocks
+    // learning content, not access to the app's navigation.
+    return NavTab.values().toList()
 }
 
 @Composable
 fun MainScreen(
     initialTab: NavTab = NavTab.ACADEMY,
+    targetLanguage: String = "English",
+    startingLevel: String = "A0",
     loungeViewModel: LoungeViewModel? = null,
     onNavigateToCanvas: () -> Unit = {},
     onNavigateToTeacherClass: () -> Unit = onNavigateToCanvas
@@ -118,6 +125,7 @@ fun MainScreen(
     val unlockedTabs = remember(userLevel.intValue) { getUnlockedTabs(userLevel.intValue) }
 
     var selectedTab by remember { mutableStateOf(initialTab) }
+    var showLanguagePicker by remember { mutableStateOf(false) }
     var academyView by remember { mutableStateOf(AcademyView.ROLE_SPLIT) }
     val loungeUiState = loungeViewModel?.uiState?.collectAsState()?.value ?: LoungeUiState.Idle
 
@@ -149,6 +157,13 @@ fun MainScreen(
                 .padding(innerPadding)
                 .background(ObsidianNavy)
         ) {
+            androidx.compose.material3.IconButton(
+                onClick = { showLanguagePicker = true },
+                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)
+            ) {
+                Icon(Icons.Default.Language, contentDescription = stringResource(R.string.settings_app_language), tint = PureWhite)
+            }
+            if (showLanguagePicker) AppLanguageDialog(onDismiss = { showLanguagePicker = false })
             when (selectedTab) {
                 NavTab.LOUNGE -> {
                     if (loungeViewModel != null) {
@@ -182,6 +197,8 @@ fun MainScreen(
                         }
                         AcademyView.LEARNER -> {
                             LearnerDashboard(
+                                targetLanguage = targetLanguage,
+                                startingLevel = startingLevel,
                                 onJoinLiveClass = onNavigateToCanvas,
                                 onNavigateBack = { academyView = AcademyView.ROLE_SPLIT }
                             )
@@ -189,10 +206,7 @@ fun MainScreen(
                     }
                 }
                 NavTab.PROFILE -> ProfileGoogleOneTapTab(
-                    userLevel = userLevel.intValue,
-                    onLevelUp = {
-                        userLevel.intValue = if (userLevel.intValue >= 3) 1 else userLevel.intValue + 1
-                    },
+                    userLevel = startingLevel,
                     onRecordIntroClick = { /* Handle audio bio recording */ },
                     onBackupAccountClick = { /* Handle Google One-Tap backup */ }
                 )
@@ -213,41 +227,28 @@ fun FourPillarsBottomBar(
     onTabSelected: (NavTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(ElevatedNavy)
-            .navigationBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 6.dp)
+    Row(
+        modifier = modifier.fillMaxWidth().background(ElevatedNavy)
+            .navigationBarsPadding().padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            unlockedTabs.forEach { tab ->
-                key(tab) {
-                    AnimatedVisibility(
-                        visible = true,
-                        enter = fadeIn(tween(400)) + expandHorizontally(
-                            animationSpec = tween(400, easing = FastOutSlowInEasing),
-                            expandFrom = Alignment.CenterHorizontally
-                        ),
-                        exit = fadeOut(tween(300)) + shrinkHorizontally(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            shrinkTowards = Alignment.CenterHorizontally
-                        ),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        PillarTabItem(
-                            tab = tab,
-                            isSelected = tab == selectedTab,
-                            onClick = { onTabSelected(tab) }
-                        )
-                    }
-                }
+        unlockedTabs.forEach { tab ->
+            val selected = tab == selectedTab
+            Column(
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
+                    .background(if (selected) WarmCoral.copy(alpha = 0.16f) else ElevatedNavy)
+                    .clickable { onTabSelected(tab) }.padding(vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(tab.icon, contentDescription = stringResource(tab.labelRes),
+                    tint = if (selected) WarmCoral else MutedSlateGrey, modifier = Modifier.size(22.dp))
+                Text(stringResource(tab.labelRes),
+                    color = if (selected) PureWhite else MutedSlateGrey,
+                    fontSize = 11.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1)
             }
         }
     }
@@ -283,7 +284,7 @@ private fun PillarTabItem(
         ) {
             Icon(
                 imageVector = tab.icon,
-                contentDescription = tab.label,
+                contentDescription = stringResource(tab.labelRes),
                 tint = if (isSelected) PureWhite else MutedSlateGrey,
                 modifier = Modifier.size(32.dp)
             )
@@ -292,12 +293,49 @@ private fun PillarTabItem(
         Spacer(modifier = Modifier.height(2.dp))
 
         Text(
-            text = tab.label,
+            text = stringResource(tab.labelRes),
             color = if (isSelected) PureWhite else MutedSlateGrey,
             fontSize = 11.sp,
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
         )
     }
+}
+
+
+@Composable
+private fun AppLanguageDialog(onDismiss: () -> Unit) {
+    val languages = listOf(
+        "en" to R.string.language_english,
+        "fr" to R.string.language_french,
+        "rw" to R.string.language_kinyarwanda,
+        "nl" to R.string.language_dutch,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_app_language)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.settings_app_language_hint), color = MutedSlateGrey)
+                languages.forEach { (tag, label) ->
+                    TextButton(
+                        onClick = {
+                            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(label)) }
+                }
+                TextButton(
+                    onClick = {
+                        AppCompatDelegate.setApplicationLocales(LocaleListCompat.getEmptyLocaleList())
+                        onDismiss()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(stringResource(R.string.language_system_default)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } }
+    )
 }
 
 // -------------------------------------------------------------------------
@@ -310,74 +348,44 @@ fun AcademyTab(
     onLearnClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 22.dp, vertical = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        Card(
-            onClick = onTeachClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = ElevatedNavy),
-            border = BorderStroke(4.dp, WarmCoral)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = "TEACH",
-                    tint = PureWhite,
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "TEACH",
-                    color = PureWhite,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
+        Text(stringResource(R.string.academy_eyebrow), color = WarmCoral, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Text(stringResource(R.string.academy_title), color = PureWhite, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.academy_description),
+            color = MutedSlateGrey, fontSize = 15.sp, lineHeight = 22.sp)
+        Spacer(Modifier.height(8.dp))
+        Card(onClick = onLearnClick, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+            Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(WarmCoral.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.MenuBook, null, tint = WarmCoral, modifier = Modifier.size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(stringResource(R.string.academy_learn_title), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.academy_learn_description), color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(stringResource(R.string.academy_learn_action), color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                }
             }
         }
-
-        Card(
-            onClick = onLearnClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MenuBook,
-                    contentDescription = "LEARN & REVIEW",
-                    tint = WarmCoral,
-                    modifier = Modifier.size(80.dp)
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = "LEARN & REVIEW",
-                    color = PureWhite,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 1.sp
-                )
+        Card(onClick = onTeachClick, modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = ElevatedNavy)) {
+            Row(Modifier.fillMaxWidth().padding(22.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(PureWhite.copy(alpha = 0.08f)),
+                    contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.School, null, tint = PureWhite, modifier = Modifier.size(28.dp))
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(stringResource(R.string.academy_teach_title), color = PureWhite, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.academy_teach_description), color = MutedSlateGrey, fontSize = 13.sp, lineHeight = 18.sp)
+                    Text(stringResource(R.string.academy_teach_action), color = WarmCoral, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp)
+                }
             }
         }
     }
@@ -389,113 +397,76 @@ fun AcademyTab(
 
 @Composable
 fun ProfileGoogleOneTapTab(
-    userLevel: Int = 1,
-    onLevelUp: () -> Unit = {},
+    userLevel: String = "A0",
     onRecordIntroClick: () -> Unit = {},
     onBackupAccountClick: () -> Unit = {}
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(ObsidianNavy)
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceEvenly
+        modifier = Modifier.fillMaxSize().background(ObsidianNavy)
+            .padding(horizontal = 22.dp, vertical = 26.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Top Element: Circular Avatar Placeholder (120dp, ElevatedNavy)
-        // Hidden testing trigger: double-tap avatar increments userLevel
-        Box(
-            modifier = Modifier
-                .size(120.dp)
-                .clip(CircleShape)
-                .background(ElevatedNavy)
-                .pointerInput(Unit) {
-                    detectTapGestures(
-                        onDoubleTap = { onLevelUp() }
-                    )
-                },
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountCircle,
-                contentDescription = "Profile Avatar",
-                tint = MutedSlateGrey,
-                modifier = Modifier.size(90.dp)
-            )
-
-            // Visual Level Indicator Badge on Avatar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(34.dp)
-                    .clip(CircleShape)
-                    .background(WarmCoral),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "L$userLevel",
-                    color = PureWhite,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Black
-                )
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(stringResource(R.string.profile_eyebrow), color = WarmCoral, fontSize = 11.sp,
+                fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+            Text(stringResource(R.string.profile_title), color = PureWhite, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.profile_description), color = MutedSlateGrey, fontSize = 13.sp)
         }
-
-        // Middle Element: Massive Screen-Wide Audio Bio Button (Height 100dp, WarmCoral)
-        Button(
-            onClick = onRecordIntroClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(100.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = WarmCoral)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
         ) {
             Row(
+                modifier = Modifier.fillMaxWidth().padding(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Mic,
-                    contentDescription = null,
-                    tint = PureWhite,
-                    modifier = Modifier.size(48.dp)
-                )
-                Spacer(modifier = Modifier.width(16.dp))
-                Text(
-                    text = "RECORD INTRO",
-                    color = PureWhite,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Box(
+                    modifier = Modifier.size(68.dp).clip(CircleShape).background(ObsidianNavy),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.AccountCircle, contentDescription = "Profile avatar",
+                        tint = MutedSlateGrey, modifier = Modifier.size(54.dp))
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(stringResource(R.string.profile_learner), color = PureWhite, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_journey), color = MutedSlateGrey, fontSize = 12.sp)
+                    Text(stringResource(R.string.profile_level, userLevel), color = WarmCoral, fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                }
             }
         }
-
-        // Bottom Element: Standard-Height Google Backup Button (PureWhite, ObsidianNavy text/icon)
-        Button(
-            onClick = onBackupAccountClick,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(56.dp),
-            shape = RoundedCornerShape(24.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PureWhite)
+        Text(stringResource(R.string.profile_customize), color = MutedSlateGrey, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CloudSync,
-                    contentDescription = null,
-                    tint = ObsidianNavy,
-                    modifier = Modifier.size(28.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = "BACKUP ACCOUNT",
-                    color = ObsidianNavy,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.Bold
-                )
+            Row(Modifier.fillMaxWidth().padding(19.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                Icon(Icons.Default.Mic, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.profile_voice), color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_voice_desc), color = MutedSlateGrey, fontSize = 12.sp)
+                }
+            }
+        }
+        Text(stringResource(R.string.profile_account), color = MutedSlateGrey, fontSize = 11.sp,
+            fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = ElevatedNavy)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(19.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(15.dp)) {
+                Icon(Icons.Default.CloudSync, null, tint = WarmCoral, modifier = Modifier.size(27.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.profile_backup), color = PureWhite, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.profile_backup_desc), color = MutedSlateGrey, fontSize = 12.sp)
+                }
             }
         }
     }

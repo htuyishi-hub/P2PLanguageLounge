@@ -23,6 +23,7 @@ import tech.isano.language.lounge.LoungeViewModel
 import tech.isano.language.ui.MainScreen
 import tech.isano.language.ui.NavTab
 import tech.isano.language.ui.academy.TeacherLiveClassScreen
+import tech.isano.language.ui.onboarding.LearningPreferences
 import tech.isano.language.ui.onboarding.OnboardingScreen
 import tech.isano.language.ui.theme.P2PLanguageLoungeTheme
 
@@ -52,6 +53,7 @@ fun LanguageLoungeNavigation() {
     val loungeViewModel = remember { LoungeViewModel(application, p2pManager) }
 
     var initialTab by remember { mutableStateOf(NavTab.ACADEMY) }
+    var learningPreferences by remember { mutableStateOf(LearningPreferences("English", "A0")) }
 
     NavHost(
         navController = navController,
@@ -59,8 +61,9 @@ fun LanguageLoungeNavigation() {
     ) {
         composable("onboarding") {
             OnboardingScreen(
-                onComplete = { targetTab ->
+                onComplete = { targetTab, preferences ->
                     initialTab = targetTab
+                    learningPreferences = preferences
                     navController.navigate("main") {
                         popUpTo("onboarding") { inclusive = true }
                     }
@@ -70,6 +73,8 @@ fun LanguageLoungeNavigation() {
         composable("main") {
             MainScreen(
                 initialTab = initialTab,
+                targetLanguage = learningPreferences.targetLanguage,
+                startingLevel = learningPreferences.startingLevel,
                 loungeViewModel = loungeViewModel,
                 onNavigateToCanvas = {
                     navController.navigate("canvas")
