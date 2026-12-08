@@ -35,7 +35,6 @@ class LiveKitRoomClient(context: Context) {
         }
     }
 
-    /** Reliable, room-wide text packet. Persist the message before publishing it. */
     suspend fun publishChatPacket(payload: ByteArray) {
         val room = checkNotNull(activeRoom) { "Join the live room before sending a message." }
         require(payload.isNotEmpty() && payload.size <= 15 * 1024) {
@@ -48,11 +47,33 @@ class LiveKitRoomClient(context: Context) {
         ).getOrThrow()
     }
 
-    /** Live messages from other participants in the currently connected room. */
     fun chatEvents(): Flow<RoomEvent.DataReceived> = flow {
         val room = activeRoom ?: return@flow
         room.events.collect { event ->
             if (event is RoomEvent.DataReceived) emit(event)
+        }
+    }
+
+    fun currentParticipantNames(): List<String> {
+        val room = activeRoom ?: return emptyList()
+        return buildList {
+            add(room.localParticipant.name?.takeIf { it.isNotBlank() } ?: "You")
+            room.remoteParticipants.values.forEach { participant ->
+                add(participant.name?.takeIf { it.isNotBlank() } ?: participant.identity.toString())
+            }
+        }
+    }
+
+    fun participantNames(): Flow<List<String>> = flow {
+        val room = activeRoom ?: return@flow
+        emit(currentParticipantNames())
+        room.events.collect { event ->
+            if (event is RoomEvent.ParticipantConnected ||
+                event is RoomEvent.ParticipantDisconnected ||
+                event is RoomEvent.ParticipantNameChanged
+            ) {
+                emit(currentParticipantNames())
+            }
         }
     }
 

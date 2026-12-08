@@ -1,216 +1,142 @@
 package tech.isano.language.lounge
 
 import android.app.Application
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.content.Context
-import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import tech.isano.language.core.engine.audio.P2PAudioManager
-import tech.isano.language.core.engine.jami.CallState
-import tech.isano.language.core.engine.jami.JamiDaemon
-import tech.isano.language.core.engine.jami.JamiDaemonImpl
-import tech.isano.language.core.engine.model.Peer
-import tech.isano.language.core.engine.network.InMemoryP2PManager
-import tech.isano.language.core.engine.network.P2PManager
+import tech.isano.language.core.engine.auth.SupabaseAuthRepository
+import tech.isano.language.core.engine.rooms.LiveKitRoomClient
+import tech.isano.language.core.engine.rooms.LiveRoomChatController
+import tech.isano.language.core.engine.rooms.RoomDirectoryRepository
 
-/**
- * ViewModel orchestrating the Live Lounge auto-drop-in experience.
- * Bridges Jami OpenDHT Swarm state, P2PAudioManager speakerphone routing,
- * and background peer arrival notifications.
- */
-class LoungeViewModel(
-    application: Application,
-    private val p2pManager: P2PManager = InMemoryP2PManager(),
-    private val jamiDaemon: JamiDaemon = JamiDaemonImpl(),
-    private val p2pAudioManager: P2PAudioManager = P2PAudioManager(application)
-) : AndroidViewModel(application) {
+class LoungeViewModel(application: Application) : AndroidViewModel(application) {
+    private val auth = SupabaseAuthRepository(application)
+    private val rooms = RoomDirectoryRepository()
+    private val liveKit = LiveKitRoomClient(application)
+    val chat = LiveRoomChatController(application, liveKit)
 
-    private val _uiState = MutableStateFlow<LoungeUiState>(LoungeUiState.Idle)
+    private val _uiState = MutableStateFlow(LoungeUiState())
     val uiState: StateFlow<LoungeUiState> = _uiState.asStateFlow()
-
-    private var lobbyJob: Job? = null
-    private var backgroundListenerJob: Job? = null
-
-    companion object {
-        private const val CHANNEL_ID = "p2p_lounge_channel"
-        private const val NOTIFICATION_ID = 1001
-    }
+    private var participantJob: Job? = null
 
     init {
-        createNotificationChannel()
-        observeJamiCallState()
+        refreshRooms()
     }
 
-    /**
-     * Observes Jami daemon call events to automatically control loudspeaker routing.
-     */
-    private fun observeJamiCallState() {
+    fun refreshRooms() {
         viewModelScope.launch {
-            jamiDaemon.callState.collect { state ->
-                when (state) {
-                    is CallState.ActiveSwarm -> {
-                        p2pAudioManager.setSpeakerphoneOn(true)
-                        _uiState.value = LoungeUiState.Connected(state.swarmId)
-                    }
-                    is CallState.Idle, is CallState.Disconnected -> {
-                        p2pAudioManager.setSpeakerphoneOn(false)
-                    }
-                    is CallState.Connecting -> {
-                        _uiState.value = LoungeUiState.Scanning
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * Triggers permission primer screen if mic permission is needed.
-     */
-    fun showPermissionPrimer() {
-        _uiState.value = LoungeUiState.PermissionPrimer
-    }
-
-    /**
-     * Resets back to Idle if permission is denied.
-     */
-    fun resetFromPrimer() {
-        _uiState.value = LoungeUiState.Idle
-    }
-
-    /**
-     * Drops into the automatic radio frequency / OpenDHT lobby.
-     * Eliminates dialing and approach anxiety.
-     */
-    fun joinLounge(nativeLanguage: String = "English", targetLanguage: String = "Spanish") {
-        joinLobby(nativeLanguage, targetLanguage)
-    }
-
-    fun joinLobby(nativeLanguage: String = "English", targetLanguage: String = "Spanish") {
-        lobbyJob?.cancel()
-        backgroundListenerJob?.cancel()
-
-        _uiState.value = LoungeUiState.Scanning
-
-        // Join Jami Swarm over OpenDHT
-        jamiDaemon.joinLanguageSwarm(nativeLanguage, targetLanguage)
-
-        lobbyJob = viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, error = null)
             try {
-                p2pManager.startPeerDiscovery()
-
-                // Query window to check OpenDHT hash for active peers in this language frequency
-                delay(1200)
-
-                val availablePeers = p2pManager.discoveredPeers.value
-                val matchedPeer = availablePeers.find { peer ->
-                    peer.nativeLanguage.equals(targetLanguage, ignoreCase = true) ||
-                    peer.targetLanguage.equals(nativeLanguage, ignoreCase = true)
-                } ?: availablePeers.firstOrNull()
-
-                if (matchedPeer != null) {
-                    // Peer exists -> instantly bridge into session and activate loudspeaker
-                    p2pManager.connectToPeer(matchedPeer)
-                    p2pAudioManager.setSpeakerphoneOn(true)
-                    _uiState.value = LoungeUiState.Connected(matchedPeer.id)
-                } else {
-                    // Room is empty -> quiet state, monitor DHT hash in background
-                    _uiState.value = LoungeUiState.RoomEmpty_Listening
-                    startBackgroundDhtMonitoring(nativeLanguage, targetLanguage)
-                }
-            } catch (_: Exception) {
-                _uiState.value = LoungeUiState.Idle
+                val session = auth.restoreSession()
+                    ?: throw IllegalStateException("Please sign in to discover live rooms.")
+                val available = rooms.listOpenRooms(session.accessToken)
+                _uiState.value = _uiState.value.copy(rooms = available, isLoading = false)
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isLoading = false,
+                    error = error.message ?: "Unable to load live rooms."
+                )
             }
         }
     }
 
-    private fun startBackgroundDhtMonitoring(nativeLanguage: String, targetLanguage: String) {
-        backgroundListenerJob?.cancel()
-        backgroundListenerJob = viewModelScope.launch {
-            p2pManager.discoveredPeers.collect { peers ->
-                if (_uiState.value is LoungeUiState.RoomEmpty_Listening && peers.isNotEmpty()) {
-                    val incomingPeer = peers.find { peer ->
-                        peer.nativeLanguage.equals(targetLanguage, ignoreCase = true) ||
-                        peer.targetLanguage.equals(nativeLanguage, ignoreCase = true)
-                    } ?: peers.first()
-
-                    onPeerJoinedBackground(incomingPeer)
-                }
-            }
-        }
-    }
-
-    /**
-     * Triggered when a peer drops into the shared lobby while the user is in RoomEmpty_Listening.
-     */
-    fun onPeerJoinedBackground(peer: Peer? = null) {
-        val peerId = peer?.id ?: "peer_drop_in"
-
-        // Trigger Android OS Notification
-        sendDropInNotification()
-
-        // Instantly bridge into the session with speakerphone active
+    fun createRoom(title: String, languageCode: String, kind: String) {
+        if (_uiState.value.isCreating) return
         viewModelScope.launch {
-            peer?.let { p2pManager.connectToPeer(it) }
-            p2pAudioManager.setSpeakerphoneOn(true)
-            _uiState.value = LoungeUiState.Connected(peerId)
+            _uiState.value = _uiState.value.copy(isCreating = true, error = null)
+            try {
+                val session = auth.restoreSession()
+                    ?: throw IllegalStateException("Please sign in again.")
+                rooms.createRoom(
+                    title = title,
+                    languageCode = languageCode,
+                    level = "beginner",
+                    kind = kind,
+                    creatorId = session.userId,
+                    accessToken = session.accessToken
+                )
+                _uiState.value = _uiState.value.copy(isCreating = false)
+                refreshRooms()
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isCreating = false,
+                    error = error.message ?: "Unable to create the room."
+                )
+            }
         }
     }
 
-    private fun sendDropInNotification() {
-        val context = getApplication<Application>()
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle("Someone is ready to talk!")
-            .setContentText("A language partner just dropped into your lounge.")
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
-            .build()
-
-        notificationManager.notify(NOTIFICATION_ID, notification)
+    fun joinRoom(roomId: String, publishCamera: Boolean) {
+        if (_uiState.value.isJoining) return
+        val selected = _uiState.value.rooms.firstOrNull { it.id == roomId } ?: return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isJoining = true, error = null)
+            try {
+                val session = auth.restoreSession()
+                    ?: throw IllegalStateException("Please sign in again.")
+                if (selected.createdBy != session.userId) {
+                    rooms.enroll(selected.id, session.userId, session.accessToken)
+                }
+                liveKit.join(selected.id, session.accessToken, publishCamera)
+                chat.start(selected.id, viewModelScope)
+                participantJob?.cancel()
+                participantJob = viewModelScope.launch {
+                    liveKit.participantNames().collect { names ->
+                        _uiState.value = _uiState.value.copy(participants = names)
+                    }
+                }
+                _uiState.value = _uiState.value.copy(
+                    activeRoom = selected,
+                    isJoining = false,
+                    participants = liveKit.currentParticipantNames()
+                )
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isJoining = false,
+                    error = error.message ?: "Unable to join this live room."
+                )
+            }
+        }
     }
 
-    private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "Language Lounge Drop-In",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notifies when a peer drops into your language lobby"
-            }
-            val notificationManager = getApplication<Application>().getSystemService(NotificationManager::class.java)
-            notificationManager?.createNotificationChannel(channel)
+    fun sendChatMessage(body: String) {
+        viewModelScope.launch {
+            runCatching { chat.send(body) }
+                .onFailure { error ->
+                    _uiState.value = _uiState.value.copy(
+                        error = error.message ?: "Message could not be sent."
+                    )
+                }
         }
     }
 
     fun leaveLobby() {
-        lobbyJob?.cancel()
-        backgroundListenerJob?.cancel()
-        lobbyJob = null
-        backgroundListenerJob = null
-        _uiState.value = LoungeUiState.Idle
-
-        p2pAudioManager.setSpeakerphoneOn(false)
-        jamiDaemon.leaveSwarm()
-
+        val active = _uiState.value.activeRoom
+        participantJob?.cancel()
+        participantJob = null
+        chat.stop()
         viewModelScope.launch {
             try {
-                p2pManager.stopPeerDiscovery()
-                p2pManager.disconnect()
-            } catch (_: Exception) {
-                // Silent reset
+                liveKit.leave()
+                val session = auth.restoreSession()
+                if (active != null && session != null && active.createdBy != session.userId) {
+                    rooms.leave(active.id, session.userId, session.accessToken)
+                }
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    error = error.message ?: "Unable to leave the room cleanly."
+                )
+            } finally {
+                _uiState.value = _uiState.value.copy(
+                    activeRoom = null,
+                    participants = emptyList(),
+                    isJoining = false
+                )
+                refreshRooms()
             }
         }
     }
