@@ -60,10 +60,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
 
-    // Google Credential Manager (One-Tap Silent Key Backup)
-    implementation(libs.androidx.credentials)
-    implementation(libs.androidx.credentials.play.services.auth)
-    implementation(libs.google.id)
+    // Supabase auth and Google Credential Manager are encapsulated in :core-engine.
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
