@@ -3,11 +3,11 @@ package tech.isano.language.core.engine.rooms
 import android.content.Context
 import io.livekit.android.LiveKit
 import io.livekit.android.events.RoomEvent
+import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.track.DataPublishReliability
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -51,11 +51,9 @@ class LiveKitRoomClient(context: Context) {
     /** Live messages from other participants in the currently connected room. */
     fun chatEvents(): Flow<RoomEvent.DataReceived> = flow {
         val room = activeRoom ?: return@flow
-        room.events
-            .onEach { event ->
-                if (event is RoomEvent.DataReceived) emit(event)
-            }
-            .collect()
+        room.events.collect { event ->
+            if (event is RoomEvent.DataReceived) emit(event)
+        }
     }
 
     fun isConnected(): Boolean = activeRoom != null
