@@ -29,9 +29,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Videocam
@@ -111,7 +111,8 @@ fun MainScreen(
     initialTab: NavTab = NavTab.ACADEMY,
     loungeViewModel: LoungeViewModel? = null,
     onNavigateToCanvas: () -> Unit = {},
-    onNavigateToTeacherClass: () -> Unit = onNavigateToCanvas
+    onNavigateToTeacherClass: () -> Unit = onNavigateToCanvas,
+    onSignOut: () -> Unit = {}
 ) {
     // 1. Mock progression state (to be wired to Room DB)
     val userLevel = remember { mutableIntStateOf(1) }
@@ -188,13 +189,13 @@ fun MainScreen(
                         }
                     }
                 }
-                NavTab.PROFILE -> ProfileGoogleOneTapTab(
+                NavTab.PROFILE -> ProfileTab(
                     userLevel = userLevel.intValue,
                     onLevelUp = {
                         userLevel.intValue = if (userLevel.intValue >= 3) 1 else userLevel.intValue + 1
                     },
-                    onRecordIntroClick = { /* Handle audio bio recording */ },
-                    onBackupAccountClick = { /* Handle Google One-Tap backup */ }
+                    onRecordIntroClick = { /* Audio introduction will be connected in a later stage */ },
+                    onSignOut = onSignOut
                 )
             }
         }
@@ -384,15 +385,15 @@ fun AcademyTab(
 }
 
 // -------------------------------------------------------------------------
-// Tab: Profile (Visual Identity, Audio Bio Recorder, Google One-Tap Backup)
+// Tab: Profile (Visual Identity and Account Controls)
 // -------------------------------------------------------------------------
 
 @Composable
-fun ProfileGoogleOneTapTab(
+fun ProfileTab(
     userLevel: Int = 1,
     onLevelUp: () -> Unit = {},
     onRecordIntroClick: () -> Unit = {},
-    onBackupAccountClick: () -> Unit = {}
+    onSignOut: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
@@ -470,9 +471,9 @@ fun ProfileGoogleOneTapTab(
             }
         }
 
-        // Bottom Element: Standard-Height Google Backup Button (PureWhite, ObsidianNavy text/icon)
+        // Account sign-out is handled by Supabase Auth; there is no separate identity backup.
         Button(
-            onClick = onBackupAccountClick,
+            onClick = onSignOut,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -484,14 +485,14 @@ fun ProfileGoogleOneTapTab(
                 horizontalArrangement = Arrangement.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.CloudSync,
+                    imageVector = Icons.Default.Logout,
                     contentDescription = null,
                     tint = ObsidianNavy,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(26.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
-                    text = "BACKUP ACCOUNT",
+                    text = "SIGN OUT",
                     color = ObsidianNavy,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
