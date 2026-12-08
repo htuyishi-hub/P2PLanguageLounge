@@ -1,20 +1,21 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.android)
 }
 
-val localProperties = java.util.Properties().apply {
-    val propertiesFile = rootProject.file("local.properties")
-    if (propertiesFile.exists()) {
-        propertiesFile.inputStream().use { load(it) }
-    }
+val localProperties = Properties()
+val propertiesFile = rootProject.file("local.properties")
+if (propertiesFile.exists()) {
+    propertiesFile.inputStream().use { localProperties.load(it) }
 }
 
 fun configValue(name: String, fallback: String = ""): String =
     (localProperties.getProperty(name) ?: System.getenv(name) ?: fallback)
 
 fun quoted(value: String): String =
-    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
 android {
     namespace = "tech.isano.language.core.engine"
