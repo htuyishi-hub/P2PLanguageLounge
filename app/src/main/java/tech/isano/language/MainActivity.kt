@@ -1,6 +1,7 @@
 package tech.isano.language
 
 import android.app.Application
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -48,7 +49,15 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun LanguageLoungeNavigation() {
     val navController = rememberNavController()
-    val application = LocalContext.current.applicationContext as Application
+    val context = LocalContext.current
+    val application = context.applicationContext as Application
+    val recoveryAccessToken = remember {
+        val callbackUri = (context as? MainActivity)?.intent?.data
+        val fragmentUri = Uri.parse("https://isano.invalid/?${callbackUri?.fragment.orEmpty()}")
+        val recoveryType = fragmentUri.getQueryParameter("type")
+        if (recoveryType == "recovery") fragmentUri.getQueryParameter("access_token")
+            ?: callbackUri?.getQueryParameter("access_token") else null
+    }
     val authRepository = remember { SupabaseAuthRepository(application) }
     val coroutineScope = rememberCoroutineScope()
 
@@ -64,6 +73,7 @@ fun LanguageLoungeNavigation() {
     ) {
         composable("onboarding") {
             OnboardingScreen(
+                recoveryAccessToken = recoveryAccessToken,
                 onComplete = { targetTab ->
                     initialTab = targetTab
                     navController.navigate("main") {

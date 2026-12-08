@@ -81,6 +81,29 @@ class SupabaseAuthRepository(context: Context) {
             session
         }
 
+    suspend fun requestPasswordReset(email: String) = withContext(Dispatchers.IO) {
+        requireConfiguration()
+        require(email.contains("@")) { "Enter a valid email address." }
+        request(
+            "POST",
+            "/auth/v1/recover?redirect_to=isano%3A%2F%2Fauth%2Fcallback",
+            JSONObject().put("email", email.trim())
+        )
+    }
+
+    suspend fun updatePassword(recoveryAccessToken: String, newPassword: String) =
+        withContext(Dispatchers.IO) {
+            requireConfiguration()
+            require(recoveryAccessToken.isNotBlank()) { "This password-reset link is invalid or expired." }
+            require(newPassword.length >= 8) { "Use at least 8 characters for your new password." }
+            request(
+                "PUT",
+                "/auth/v1/user",
+                JSONObject().put("password", newPassword),
+                recoveryAccessToken
+            )
+        }
+
     suspend fun signInWithGoogle(context: Context): SupabaseSession {
         requireConfiguration()
         val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
