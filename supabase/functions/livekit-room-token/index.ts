@@ -32,6 +32,7 @@ Deno.serve(async (req: Request) => {
   const lkSecret = Deno.env.get("LIVEKIT_API_SECRET");
   if (!base || !key || !ws || !lkKey || !lkSecret)
     return json({ error: "Live room service is not configured by the administrator." }, 503);
+
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return json({ error: "Sign in is required." }, 401);
   const headers = { apikey: key, Authorization: auth };
@@ -39,29 +40,62 @@ Deno.serve(async (req: Request) => {
   if (!identityResponse.ok) return json({ error: "Session expired. Sign in again." }, 401);
   const user = await identityResponse.json();
   if (typeof user?.id !== "string") return json({ error: "Unable to verify account." }, 401);
+
   let input: { room_id?: string };
   try { input = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
   if (!input.room_id || !/^[0-9a-f-]{36}$/i.test(input.room_id))
-    return json({ error: "A valid assigned room is required." }, 400);
-  const roomRes = await fetch(`${base}/rest/v1/learning_rooms?id=eq.${encodeURIComponent(input.room_id)}&select=id,title,livekit_room_name,created_by,status`, { headers });
+    return json({ error: "A valid room is required." }, 400);
+
+  const roomRes = await fetch(
+    `${base}/rest/v1/learning_rooms?id=eq.${encodeURIComponent(input.room_id)}&select=id,title,room_kind,livekit_room_name,created_by,status`,
+    { headers }
+  );
   if (!roomRes.ok) return json({ error: "Could not verify room access." }, 403);
   const rows = await roomRes.json();
   const room = Array.isArray(rows) ? rows[0] : null;
   if (!room || room.status !== "open") return json({ error: "Room unavailable." }, 404);
-  const isTeacher = room.created_by === user.id;
-  if (!isTeacher) {
-    const enrolledRes = await fetch(`${base}/rest/v1/room_enrollments?room_id=eq.${encodeURIComponent(input.room_id)}&user_id=eq.${encodeURIComponent(user.id)}&status=eq.active&select=id`, { headers });
-    if (!enrolledRes.ok) return json({ error: "Could not verify enrollment." }, 403);
+
+  const isHost = room.created_by === user.id;
+  if (room.room_kind === "teacher_class" && isHost) {
+    const teacherRes = await fetch(
+      `${base}/rest/v1/teacher_roles?user_id=eq.${encodeURIComponent(user.id)}&status=eq.approved&select=user_id`,
+      { headers }
+    );
+    if (!teacherRes.ok) return json({ error: "Could not verify teacher approval." }, 403);
+    const teachers = await teacherRes.json();
+    if (!Array.isArray(teachers) || teachers.length === 0)
+      return json({ error: "Teacher approval is required to host this class." }, 403);
+  }
+
+  if (!isHost) {
+    const enrolledRes = await fetch(
+      `${base}/rest/v1/room_enrollments?room_id=eq.${encodeURIComponent(input.room_id)}&user_id=eq.${encodeURIComponent(user.id)}&status=eq.active&select=id`,
+      { headers }
+    );
+    if (!enrolledRes.ok) return json({ error: "Could not verify room membership." }, 403);
     const enrollments = await enrolledRes.json();
     if (!Array.isArray(enrollments) || enrollments.length === 0)
-      return json({ error: "You are not enrolled in this room." }, 403);
+      return json({ error: "Join this room before connecting." }, 403);
   }
+
   const now = Math.floor(Date.now() / 1000);
+  const displayName = room.room_kind === "teacher_class"
+    ? (isHost ? "Teacher" : "Learner")
+    : (isHost ? "Host" : "Community member");
   const token = await signToken(lkKey, lkSecret, {
     iss: lkKey, sub: user.id, nbf: now - 5, iat: now, exp: now + 900,
-    name: isTeacher ? "Teacher" : "Learner",
-    video: { roomJoin: true, room: room.livekit_room_name, canPublish: true,
-      canSubscribe: true, canPublishData: true, ...(isTeacher ? { roomAdmin: true } : {}) },
+    name: displayName,
+    video: {
+      roomJoin: true, room: room.livekit_room_name, canPublish: true,
+      canSubscribe: true, canPublishData: true,
+      ...(isHost ? { roomAdmin: true } : {}),
+    },
   });
-  return json({ server_url: ws, participant_token: token, room_id: room.id, room_title: room.title });
+  return json({
+    server_url: ws,
+    participant_token: token,
+    room_id: room.id,
+    room_title: room.title,
+    room_kind: room.room_kind,
+  });
 });
