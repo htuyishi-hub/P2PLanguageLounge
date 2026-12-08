@@ -39,9 +39,9 @@ sealed class CanvasEvent {
     }
 
     companion object {
-        private val typePattern = Regex("\\"type\\"\\s*:\\s*\\"(MOVE|LINE|CLEAR)\\"")
-        private val xPattern = Regex("\\"x\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
-        private val yPattern = Regex("\\"y\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
+        private val typePattern = Regex("\\\"type\\\"\\s*:\\s*\\\"(MOVE|LINE|CLEAR)\\\"")
+        private val xPattern = Regex("\\\"x\\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
+        private val yPattern = Regex("\\\"y\\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
 
         fun fromJson(jsonStr: String): CanvasEvent? {
             val type = typePattern.find(jsonStr)?.groupValues?.getOrNull(1) ?: return null
