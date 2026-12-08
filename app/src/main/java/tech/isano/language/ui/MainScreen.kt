@@ -59,14 +59,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import tech.isano.language.lounge.LoungeUiState
 import tech.isano.language.lounge.LoungeViewModel
 import tech.isano.language.ui.academy.LearnerDashboard
 import tech.isano.language.ui.academy.TeacherDashboard
 import tech.isano.language.ui.chat.ChatTab
 import tech.isano.language.ui.chat.CommunityChatTab
 import tech.isano.language.ui.lounge.LiveLoungeTab
-import tech.isano.language.ui.lounge.LiveLoungeTabContent
 import tech.isano.language.ui.theme.ElevatedNavy
 import tech.isano.language.ui.theme.MutedSlateGrey
 import tech.isano.language.ui.theme.ObsidianNavy
@@ -120,7 +118,6 @@ fun MainScreen(
 
     var selectedTab by remember { mutableStateOf(initialTab) }
     var academyView by remember { mutableStateOf(AcademyView.ROLE_SPLIT) }
-    val loungeUiState = loungeViewModel?.uiState?.collectAsState()?.value ?: LoungeUiState.Idle
 
     // Keep selected tab valid if level changes
     LaunchedEffect(unlockedTabs) {
@@ -153,20 +150,12 @@ fun MainScreen(
             when (selectedTab) {
                 NavTab.LOUNGE -> {
                     if (loungeViewModel != null) {
-                        LiveLoungeTab(
-                            viewModel = loungeViewModel,
-                            onOpenCanvas = onNavigateToCanvas
-                        )
+                        LiveLoungeTab(viewModel = loungeViewModel)
                     } else {
-                        LiveLoungeTabContent(
-                            uiState = loungeUiState,
-                            onJoinLobby = {},
-                            onLeaveLobby = {},
-                            onOpenCanvas = onNavigateToCanvas
-                        )
+                        Text("Sign in to discover and join live rooms.", color = PureWhite)
                     }
                 }
-                NavTab.COMMUNITY -> CommunityChatTab()
+                NavTab.COMMUNITY -> CommunityChatTab(viewModel = loungeViewModel)
                 NavTab.ACADEMY -> {
                     when (academyView) {
                         AcademyView.ROLE_SPLIT -> {

@@ -21,12 +21,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import tech.isano.language.core.engine.network.InMemoryP2PManager
-import tech.isano.language.feature.canvas.ui.CanvasScreen
 import tech.isano.language.lounge.LoungeViewModel
 import tech.isano.language.ui.MainScreen
+import tech.isano.language.ui.lounge.LiveLoungeTab
 import tech.isano.language.ui.NavTab
-import tech.isano.language.ui.academy.TeacherLiveClassScreen
 import tech.isano.language.ui.onboarding.OnboardingScreen
 import tech.isano.language.ui.theme.P2PLanguageLoungeTheme
 
@@ -61,9 +59,8 @@ fun LanguageLoungeNavigation() {
     val authRepository = remember { SupabaseAuthRepository(application) }
     val coroutineScope = rememberCoroutineScope()
 
-    // Shared P2P engine instance for session communication across modules
-    val p2pManager = remember { InMemoryP2PManager() }
-    val loungeViewModel = remember { LoungeViewModel(application, p2pManager) }
+    // One authenticated room/session coordinator is shared across all communication surfaces.
+    val loungeViewModel = remember { LoungeViewModel(application) }
 
     var initialTab by remember { mutableStateOf(NavTab.ACADEMY) }
 
@@ -86,12 +83,8 @@ fun LanguageLoungeNavigation() {
             MainScreen(
                 initialTab = initialTab,
                 loungeViewModel = loungeViewModel,
-                onNavigateToCanvas = {
-                    navController.navigate("canvas")
-                },
-                onNavigateToTeacherClass = {
-                    navController.navigate("teacher_live_class")
-                },
+                onNavigateToCanvas = { navController.navigate("live_rooms") },
+                onNavigateToTeacherClass = { navController.navigate("live_rooms") },
                 onSignOut = {
                     coroutineScope.launch {
                         runCatching { authRepository.signOut() }
@@ -103,19 +96,10 @@ fun LanguageLoungeNavigation() {
                 }
             )
         }
-        composable("canvas") {
-            CanvasScreen(
-                onEndCall = {
-                    loungeViewModel.leaveLobby()
-                    navController.popBackStack()
-                }
-            )
-        }
-        composable("teacher_live_class") {
-            TeacherLiveClassScreen(
-                onEndClass = {
-                    navController.popBackStack()
-                }
+        composable("live_rooms") {
+            LiveLoungeTab(
+                viewModel = loungeViewModel,
+                modifier = Modifier.fillMaxSize()
             )
         }
     }
