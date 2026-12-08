@@ -3,6 +3,19 @@ plugins {
     alias(libs.plugins.kotlin.android)
 }
 
+val localProperties = java.util.Properties().apply {
+    val propertiesFile = rootProject.file("local.properties")
+    if (propertiesFile.exists()) {
+        propertiesFile.inputStream().use { load(it) }
+    }
+}
+
+fun configValue(name: String, fallback: String = ""): String =
+    (localProperties.getProperty(name) ?: System.getenv(name) ?: fallback)
+
+fun quoted(value: String): String =
+    "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+
 android {
     namespace = "tech.isano.language.core.engine"
     compileSdk = 35
@@ -11,6 +24,9 @@ android {
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
+        buildConfigField("String", "SUPABASE_URL", quoted(configValue("SUPABASE_URL", "https://tknesnaeutwyyxrmqryn.supabase.co")))
+        buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", quoted(configValue("SUPABASE_PUBLISHABLE_KEY", "sb_publishable_auqy_Fdr39lecuR90DKHGA_jUsXoShS")))
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", quoted(configValue("GOOGLE_WEB_CLIENT_ID")))
     }
 
     buildTypes {
@@ -29,23 +45,21 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+    buildFeatures {
+        buildConfig = true
+    }
 }
 
 dependencies {
-    // AndroidX & Kotlin
     implementation(libs.androidx.core.ktx)
-
-    // Coroutines for reactive StateFlow and SharedFlow event streams
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
 
-    // Google Credential Manager (One-Tap Silent Key Backup)
+    // Google Credential Manager supplies a Google ID token; Supabase Auth remains
+    // the only application identity and session authority.
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.id)
-
-    // Jami Android Client Wrapper (AAR inclusion from libs and Maven/JitPack repository)
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
