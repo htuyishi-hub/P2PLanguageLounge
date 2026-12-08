@@ -1,6 +1,8 @@
 package tech.isano.language.core.engine.auth
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -10,7 +12,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import tech.isano.language.BuildConfig
+import tech.isano.language.core.engine.BuildConfig
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.KeyStore
@@ -18,8 +20,6 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 
 data class SupabaseSession(
     val userId: String,
@@ -94,10 +94,13 @@ class SupabaseAuthRepository(context: Context) {
                 .setFilterByAuthorizedAccounts(false)
                 .setAutoSelectEnabled(false)
                 .build()
-            val request = GetCredentialRequest.Builder()
+            val credentialRequest = GetCredentialRequest.Builder()
                 .addCredentialOption(option)
                 .build()
-            val result = credentialManager.getCredential(context, request)
+            val result = credentialManager.getCredential(
+                request = credentialRequest,
+                context = context
+            )
             val credential = result.credential
             if (credential !is CustomCredential ||
                 credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
