@@ -176,7 +176,7 @@ fun LiveLoungeTab(
                 }
             }
         } else {
-            val room = state.activeRoom
+            val room = requireNotNull(state.activeRoom)
             Text(room.title, color = PureWhite, style = MaterialTheme.typography.headlineSmall)
             Text(
                 "Live • ${state.participants.size} participant(s)",

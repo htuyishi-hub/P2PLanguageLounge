@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import org.json.JSONObject
 import tech.isano.language.feature.canvas.CanvasViewModel
 import tech.isano.language.feature.canvas.model.DrawPath
 import tech.isano.language.feature.canvas.model.DrawPoint
@@ -34,22 +33,27 @@ sealed class CanvasEvent {
     data object Clear : CanvasEvent()
 
     fun toJson(): String = when (this) {
-        is MoveTo -> JSONObject().put("type", "MOVE").put("x", x).put("y", y).toString()
-        is LineTo -> JSONObject().put("type", "LINE").put("x", x).put("y", y).toString()
-        Clear -> JSONObject().put("type", "CLEAR").toString()
+        is MoveTo -> """{"type":"MOVE","x":$x,"y":$y}"""
+        is LineTo -> """{"type":"LINE","x":$x,"y":$y}"""
+        Clear -> """{"type":"CLEAR"}"""
     }
 
     companion object {
-        fun fromJson(jsonStr: String): CanvasEvent? = try {
-            val obj = JSONObject(jsonStr)
-            when (obj.optString("type")) {
-                "MOVE" -> MoveTo(obj.getDouble("x").toFloat(), obj.getDouble("y").toFloat())
-                "LINE" -> LineTo(obj.getDouble("x").toFloat(), obj.getDouble("y").toFloat())
-                "CLEAR" -> Clear
+        private val typePattern = Regex("\\"type\\"\\s*:\\s*\\"(MOVE|LINE|CLEAR)\\"")
+        private val xPattern = Regex("\\"x\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
+        private val yPattern = Regex("\\"y\\"\\s*:\\s*([-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?)")
+
+        fun fromJson(jsonStr: String): CanvasEvent? {
+            val type = typePattern.find(jsonStr)?.groupValues?.getOrNull(1) ?: return null
+            return when (type) {
+                "CLEAR" -> CanvasEvent.Clear
+                "MOVE", "LINE" -> {
+                    val x = xPattern.find(jsonStr)?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: return null
+                    val y = yPattern.find(jsonStr)?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: return null
+                    if (type == "MOVE") CanvasEvent.MoveTo(x, y) else CanvasEvent.LineTo(x, y)
+                }
                 else -> null
             }
-        } catch (_: Exception) {
-            null
         }
     }
 }
