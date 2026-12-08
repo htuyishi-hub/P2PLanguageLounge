@@ -7,7 +7,7 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.DataPublishReliability
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flow
 
 /**
  * Owns one real LiveKit media room for the current authenticated session.
@@ -48,8 +48,12 @@ class LiveKitRoomClient(context: Context) {
     }
 
     /** Live messages from other participants in the currently connected room. */
-    fun chatEvents(): Flow<RoomEvent.DataReceived> =
-        activeRoom?.events?.filterIsInstance<RoomEvent.DataReceived>() ?: emptyFlow()
+    fun chatEvents(): Flow<RoomEvent.DataReceived> = flow {
+        val room = activeRoom ?: return@flow
+        room.events.collect { event ->
+            if (event is RoomEvent.DataReceived) emit(event)
+        }
+    }
 
     fun isConnected(): Boolean = activeRoom != null
 
