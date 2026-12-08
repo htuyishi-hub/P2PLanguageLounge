@@ -12,6 +12,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import tech.isano.language.core.engine.auth.SupabaseAuthRepository
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.compose.NavHost
@@ -46,6 +49,8 @@ class MainActivity : ComponentActivity() {
 fun LanguageLoungeNavigation() {
     val navController = rememberNavController()
     val application = LocalContext.current.applicationContext as Application
+    val authRepository = remember { SupabaseAuthRepository(application) }
+    val coroutineScope = rememberCoroutineScope()
 
     // Shared P2P engine instance for session communication across modules
     val p2pManager = remember { InMemoryP2PManager() }
@@ -76,6 +81,15 @@ fun LanguageLoungeNavigation() {
                 },
                 onNavigateToTeacherClass = {
                     navController.navigate("teacher_live_class")
+                },
+                onSignOut = {
+                    coroutineScope.launch {
+                        runCatching { authRepository.signOut() }
+                        navController.navigate("onboarding") {
+                            popUpTo("main") { inclusive = true }
+                            launchSingleTop = true
+                        }
+                    }
                 }
             )
         }
