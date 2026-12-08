@@ -7,7 +7,7 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.track.DataPublishReliability
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -51,9 +51,11 @@ class LiveKitRoomClient(context: Context) {
     /** Live messages from other participants in the currently connected room. */
     fun chatEvents(): Flow<RoomEvent.DataReceived> = flow {
         val room = activeRoom ?: return@flow
-        room.events.collect { event ->
-            if (event is RoomEvent.DataReceived) emit(event)
-        }
+        room.events
+            .onEach { event ->
+                if (event is RoomEvent.DataReceived) emit(event)
+            }
+            .collect()
     }
 
     fun isConnected(): Boolean = activeRoom != null
