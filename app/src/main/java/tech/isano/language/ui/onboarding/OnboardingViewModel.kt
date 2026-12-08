@@ -1,25 +1,18 @@
 package tech.isano.language.ui.onboarding
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import tech.isano.language.core.engine.auth.CloudIdentityManager
-import tech.isano.language.core.engine.jami.JamiDaemon
-import tech.isano.language.core.engine.jami.JamiDaemonImpl
+import tech.isano.language.core.engine.auth.SignUpOutcome
+import tech.isano.language.core.engine.auth.SupabaseAuthRepository
 
-/**
- * ViewModel orchestrating the sovereign, zero-reading hybrid cloud onboarding flow.
- * Coordinates 4-digit PIN cryptography via [CloudIdentityManager] and the captivating
- * sequential magic loading experience ("The Illusion of Labor").
- */
-class OnboardingViewModel(
-    private val cloudIdentityManager: CloudIdentityManager = CloudIdentityManager(),
-    private val jamiDaemon: JamiDaemon = JamiDaemonImpl()
-) : ViewModel() {
+class OnboardingViewModel(application: Application) : AndroidViewModel(application) {
+    private val authRepository = SupabaseAuthRepository(application)
 
     private val _isAuthenticating = MutableStateFlow(false)
     val isAuthenticating: StateFlow<Boolean> = _isAuthenticating.asStateFlow()
@@ -27,43 +20,58 @@ class OnboardingViewModel(
     private val _errorMessage = MutableStateFlow<String?>(null)
     val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
 
-    /**
-     * Executes the PIN-based lockbox authentication / recovery pipeline:
-     * - Derives AES key from PIN+salt using PBKDF2.
-     * - Decrypts existing archive or encrypts and stores a new Jami identity.
-     * - Displays the shifting "Illusion of Labor" animation sequence in the UI.
-     */
-    fun authenticateWithVault(
-        username: String,
-        pin: String,
-        onSuccess: () -> Unit,
-        onError: (String) -> Unit
+    private val _noticeMessage = MutableStateFlow<String?>(null)
+    val noticeMessage: StateFlow<String?> = _noticeMessage.asStateFlow()
+
+    fun restoreSession(onAuthenticated: () -> Unit) {
+        viewModelScope.launch {
+            try {
+                if (authRepository.restoreSession() != null) onAuthenticated()
+            } catch (error: Exception) {
+                _errorMessage.value = error.message ?: "We couldn't restore the session."
+            }
+        }
+    }
+
+    fun signIn(email: String, password: String, onAuthenticated: () -> Unit) {
+        authenticate {
+            authRepository.signIn(email, password)
+            onAuthenticated()
+        }
+    }
+
+    fun signUp(
+        email: String,
+        password: String,
+        displayName: String,
+        onAuthenticated: () -> Unit
     ) {
+        authenticate {
+            when (authRepository.signUp(email, password, displayName)) {
+                is SignUpOutcome.SignedIn -> onAuthenticated()
+                SignUpOutcome.EmailConfirmationRequired -> {
+                    _noticeMessage.value = "Your account has been created. Check your email to confirm it, then sign in."
+                }
+            }
+        }
+    }
+
+    fun signInWithGoogle(context: Context, onAuthenticated: () -> Unit) {
+        authenticate {
+            authRepository.signInWithGoogle(context)
+            onAuthenticated()
+        }
+    }
+
+    private fun authenticate(block: suspend () -> Unit) {
         viewModelScope.launch {
             _isAuthenticating.value = true
             _errorMessage.value = null
+            _noticeMessage.value = null
             try {
-                val startTime = System.currentTimeMillis()
-
-                val (success, errorMsg) = cloudIdentityManager.lockboxAuth(username, pin)
-
-                // Smooth illusion of labor: ensure at least 4200ms to cycle magic loading steps
-                val elapsed = System.currentTimeMillis() - startTime
-                if (elapsed < 4200) {
-                    delay(4200 - elapsed)
-                }
-
-                if (success) {
-                    onSuccess()
-                } else {
-                    val err = errorMsg ?: "Invalid PIN for @$username"
-                    _errorMessage.value = err
-                    onError(err)
-                }
-            } catch (e: Exception) {
-                val err = e.message ?: "Authentication failed"
-                _errorMessage.value = err
-                onError(err)
+                block()
+            } catch (error: Exception) {
+                _errorMessage.value = error.message ?: "Authentication failed. Please try again."
             } finally {
                 _isAuthenticating.value = false
             }
