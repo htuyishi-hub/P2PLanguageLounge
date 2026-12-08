@@ -81,33 +81,36 @@ class SupabaseAuthRepository(context: Context) {
             session
         }
 
-    suspend fun signInWithGoogle(context: Context): SupabaseSession =
-        withContext(Dispatchers.IO) {
-            requireConfiguration()
-            val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
-            require(clientId.isNotBlank() && !clientId.contains("YOUR_")) {
-                "Google sign-in is not configured yet. Add GOOGLE_WEB_CLIENT_ID to local.properties and enable Google in Supabase Auth."
-            }
+    suspend fun signInWithGoogle(context: Context): SupabaseSession {
+        requireConfiguration()
+        val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+        require(clientId.isNotBlank() && !clientId.contains("YOUR_")) {
+            "Google sign-in is not configured yet. Add GOOGLE_WEB_CLIENT_ID to local.properties and enable Google in Supabase Auth."
+        }
 
-            val option = GetGoogleIdOption.Builder()
-                .setServerClientId(clientId)
-                .setFilterByAuthorizedAccounts(false)
-                .setAutoSelectEnabled(false)
-                .build()
-            val credentialRequest = GetCredentialRequest.Builder()
-                .addCredentialOption(option)
-                .build()
-            val result = credentialManager.getCredential(
-                request = credentialRequest,
-                context = context
-            )
-            val credential = result.credential
-            if (credential !is CustomCredential ||
-                credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-            ) {
-                throw IllegalStateException("Google did not return a valid sign-in credential.")
-            }
-            val googleToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+        // Credential Manager launches system UI, so obtain the credential on the caller's
+        // main coroutine context before moving the network exchange to Dispatchers.IO.
+        val option = GetGoogleIdOption.Builder()
+            .setServerClientId(clientId)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .build()
+        val credentialRequest = GetCredentialRequest.Builder()
+            .addCredentialOption(option)
+            .build()
+        val result = credentialManager.getCredential(
+            request = credentialRequest,
+            context = context
+        )
+        val credential = result.credential
+        if (credential !is CustomCredential ||
+            credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+            throw IllegalStateException("Google did not return a valid sign-in credential.")
+        }
+        val googleToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
+
+        return withContext(Dispatchers.IO) {
             val response = request(
                 "POST",
                 "/auth/v1/token?grant_type=id_token",
@@ -118,6 +121,7 @@ class SupabaseAuthRepository(context: Context) {
             ensureProfile(session, null)
             session
         }
+    }
 
     suspend fun restoreSession(): SupabaseSession? = withContext(Dispatchers.IO) {
         requireConfiguration()
