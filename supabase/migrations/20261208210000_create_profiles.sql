@@ -34,7 +34,7 @@ create policy "Users can update their own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
-revoke all on table public.profiles from anon, public;
+revoke all privileges on table public.profiles from anon, authenticated, public;
 grant select, insert, update on table public.profiles to authenticated;
 
 -- Keep the legacy vault tables intact but inaccessible through the Data API.
