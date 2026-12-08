@@ -1,0 +1,4 @@
+# Copy this file to local.properties. Do not commit local.properties.
+SUPABASE_URL=https://tknesnaeutwyyxrmqryn.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_auqy_Fdr39lecuR90DKHGA_jUsXoShS
+GOOGLE_WEB_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
