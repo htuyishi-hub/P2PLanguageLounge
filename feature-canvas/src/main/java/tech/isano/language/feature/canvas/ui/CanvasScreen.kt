@@ -73,7 +73,7 @@ fun CanvasScreen(
         },
         containerColor = Color.White
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).background(Color.White)) {
+        Box(Modifier.fillMaxSize().background(Color.White)) {
             Canvas(
                 modifier = Modifier.fillMaxSize().pointerInput(Unit) {
                     detectDragGestures(
