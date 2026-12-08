@@ -1,77 +1,41 @@
-# Identity and Communication Migration
+# Identity and Communication Architecture
 
-## Decision
+## Decisions
 
-Replace the legacy Jami/OpenDHT identity and communication architecture with:
+- Supabase Auth is the only account identity and session authority.
+- Supabase Postgres with Row Level Security stores profiles, teacher approvals, rooms, enrolments, and persistent room messages.
+- A trusted Supabase Edge Function validates the user's access token and room permissions before issuing short-lived LiveKit tokens.
+- LiveKit provides real-time audio/video and reliable in-room data delivery.
+- The Android client is Kotlin + Jetpack Compose. The migration applies to the Android application, not only a web client.
 
-- **Supabase Auth** as the only account identity and session authority.
-- **Supabase Postgres + Row Level Security** for user-owned profiles, enrolments, classes, messages metadata, and presence records.
-- **LiveKit** for authenticated real-time audio/video rooms.
-- **Supabase Storage** for user-authorized voice-note and learning media files.
-- **Supabase Realtime** or a server-backed messaging channel for chat and presence events where appropriate.
+## Implemented foundation
 
-The Android application remains Kotlin + Jetpack Compose. This is a platform migration, not a web-only replacement.
+- Email/password and Google ID-token exchange through Supabase Auth.
+- Encrypted local session persistence using Android Keystore.
+- Owner-scoped profile records.
+- Learning-room and enrolment tables with RLS.
+- Room creation rules: authenticated members may create community and practice rooms; teacher-led rooms require an approved teacher role.
+- LiveKit token issuance checks the authenticated user, room status, creator/teacher authority, and active enrolment.
+- Persistent live-room text messages with RLS membership checks.
+- Android room directory, room creation, enrolment, LiveKit join lifecycle, and a shared in-room text panel.
 
-## Current implementation findings
+## Remaining integration and verification
 
-The current `main` branch contains:
+1. Configure the LiveKit server URL, API key, and API secret as Supabase Edge Function secrets. Never place the API secret in the Android app.
+2. Verify two-account room discovery, creation, membership, token authorization, and denial cases.
+3. Render actual local and remote LiveKit video tracks in the room screen.
+4. Exercise audio/video publication, participant presence, reconnects, and clean room exit on two physical devices.
+5. Connect collaborative whiteboard events to the authenticated LiveKit data channel before describing the whiteboard as collaborative.
+6. Run the Android test suite and debug APK build after all integration changes.
 
-- Jami wrapper classes under `core-engine/src/main/java/net/jami/jamiclient/`.
-- Jami engine contracts and implementation under `core-engine/.../engine/jami/`.
-- Jami-dependent onboarding through `CloudIdentityManager`, a username + four-digit PIN lockbox, and Jami account archive creation.
-- A legacy PostgREST vault repository that writes to `public.user_vaults` using a publishable key without a user session. This is incompatible with the current locked-down table permissions and must not be re-enabled as an authentication mechanism.
-- A Google Drive identity-backup implementation that stores Jami key archives.
-- A Live Lounge ViewModel that defaults to `InMemoryP2PManager` and simulates peers and successful connections. These are demo behaviours, not real presence or communication.
-- Voice-note code that transports Base64 payloads through a Jami data channel.
-- A teacher live-class screen that must be audited for mock participants and simulated session state.
+## Data preservation and security
 
-No Jami AAR or JAR file appears in the current repository tree. The generic `core-engine/libs` fileTree declaration should still be removed or narrowed when dependencies are updated, rather than treated as proof that a binary is present.
-
-## Migration invariants
-
-1. No Jami SDK, wrapper, source code, imports, adapters, runtime behaviour, or Jami-specific identity remains in the finished repository.
-2. Supabase Auth user IDs are the canonical account identifiers. Usernames are profile attributes, not authentication secrets.
-3. No client-side service-role or secret key. Mobile clients use a publishable key and the signed-in user's session.
-4. Every user-owned table and storage object has explicit RLS/Storage policies. Authenticated access alone is not sufficient; ownership and membership must be checked.
-5. LiveKit tokens are issued only by a trusted server-side function after validating the Supabase session and checking class membership / teacher permissions.
-6. Mock peer discovery and fake connection success are removed from production paths. Demo fixtures, if retained for previews, must be isolated and clearly identified as test data.
-7. Existing database records are preserved. No table truncation, destructive migration, or bulk rewrite is part of this work.
-
-## Existing data preservation
-
-The Language Lounge Supabase project currently has 15 rows in `public.user_vaults` and 0 rows in `public.identities` (last inspected 2026-12-08). Public/anonymous access to those legacy tables has been revoked. Keep the records intact while determining whether any contain recoverable user data.
-
-Do not attempt to authenticate users by restoring the old four-digit PIN flow. Do not copy opaque encrypted archives into new profile fields. If a safe, user-authorized recovery path is identified, document and test it separately before migrating anything.
-
-## Implementation sequence
-
-### 1. Identity foundation
-- Add the supported Supabase Kotlin Auth client and configure the Android deep-link callback.
-- Replace username/PIN lockbox onboarding with Supabase email/password and Google sign-in.
-- Persist and restore Supabase sessions securely using the SDK's supported storage.
-- Create a profile row linked to `auth.users.id`; keep optional learner/teacher details separate from authentication.
-- Add database migrations and ownership-based RLS policies.
-- Test sign-up, sign-in, sign-out, session restoration, invalid credentials, and profile isolation.
-
-### 2. Communication foundation
-- Add a LiveKit client integration compatible with the Android toolchain.
-- Create server-side room-token issuance with Supabase JWT verification and class/room authorization.
-- Replace Jami calls and swarm state with LiveKit room lifecycle and participant state.
-- Replace Jami data-channel voice-note delivery with authenticated storage and message metadata.
-- Connect collaborative canvas events to an authenticated realtime transport or LiveKit data channel, with room authorization.
-
-### 3. Remove legacy implementation
-- Remove Jami wrappers, engine contract/implementation, identity archive encryption and backup, Jami-specific voice-note transport, obsolete dependencies, tests, strings, and documentation.
-- Remove fake in-memory peer discovery from production wiring.
-- Search source, resources, Gradle files, tests, workflows, and documentation for residual Jami/OpenDHT references.
-
-### 4. Verification
-- Run unit tests and Android debug assembly.
-- Verify Supabase auth and RLS with two separate test users.
-- Verify unauthorized users cannot join a class or obtain a LiveKit token.
-- Verify voice notes and collaborative sessions work across two real devices/accounts.
-- Confirm the repository contains no Jami implementation or dependency.
+- Existing legacy vault records are preserved; no destructive migration or truncation is part of this work.
+- Mobile clients use only the Supabase publishable key and the signed-in user's access token.
+- Teacher authority is stored in controlled database records, not user-editable profile metadata.
+- Room tokens are short-lived and issued server-side only after authorization.
+- RLS is required for every exposed user-owned table. Authenticated access alone is not sufficient.
 
 ## Release gate
 
-Do not describe the migration as complete until the Android app builds, the real authentication and communication flows pass end-to-end tests, the authorization checks are verified, and the repository-wide legacy scan is clean.
+Do not call the migration complete until the Android app builds, the real authentication and communication flows pass end-to-end tests, the authorization checks are verified with separate accounts, and the remaining room media and reconnect behaviours are validated.

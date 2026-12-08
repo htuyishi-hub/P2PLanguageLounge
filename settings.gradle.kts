@@ -23,5 +23,4 @@ dependencyResolutionManagement {
 rootProject.name = "P2PLanguageLounge"
 include(":app")
 include(":core-engine")
-include(":feature-matchmaking")
 include(":feature-canvas")

@@ -1,56 +1,38 @@
-# P2PLanguageLounge
+# Isano Language Lounge
 
-A modern, peer-to-peer real-time language exchange Android application built with **Jetpack Compose**, **Kotlin Multi-Module Architecture**, and an isolated P2P communication engine.
+Isano is an Android language-learning and live-practice app built with Kotlin and Jetpack Compose.
 
-## Architecture & Modules
+## Current architecture
 
-The project is structured according to Android modularization best practices:
+- **Supabase Auth** is the account and session authority, including email/password and Google sign-in.
+- **Supabase Postgres + Row Level Security** stores profiles, teacher approvals, learning rooms, enrolments, and persistent room messages.
+- **Supabase Edge Functions** verify the signed-in user and room membership before issuing short-lived LiveKit access tokens.
+- **LiveKit** provides real-time audio/video rooms and reliable data packets for in-room communication.
+- **Android Keystore-backed session storage** protects locally persisted Supabase sessions.
 
-```
-P2PLanguageLounge/
-├── app/                      # Application entry point & Jetpack Navigation
-├── core-engine/              # P2P engine, connection state, data channel protocol
-├── feature-matchmaking/      # Peer discovery, language pair filtering & lounge lobby
-└── feature-canvas/           # Real-time collaborative whiteboard & stroke sync
-```
+## Android modules
 
-### Module Responsibilities
+- `:app`: navigation, onboarding, Academy, Community, Live Lounge, and room chat.
+- `:core-engine`: Supabase authentication, room directory, LiveKit session client, and persistent room chat.
+- `:feature-canvas`: local practice whiteboard components. Collaborative whiteboard transport is not yet connected.
 
-1. **`:app` (Android Application)**
-   - Configured with Jetpack Compose & Material 3 theme.
-   - Orchestrates feature navigation (`NavHost`) between matchmaking and interactive session lounges.
-   - Provides dependency wiring for the shared `P2PManager`.
+## Live room flow
 
-2. **`:core-engine` (Android Library)**
-   - Independent core module with zero UI dependencies.
-   - Manages peer models (`Peer`), session states (`LoungeSession`), and the `P2PMessage` data exchange protocol (handshake, text, canvas stroke packets, audio events).
-   - Provides `P2PManager` abstraction with reactive Kotlin `StateFlow` and `SharedFlow`.
+1. A signed-in member discovers open rooms from Supabase.
+2. Members can create community or practice rooms. Teacher-led classes require an approved teacher role enforced by database policy.
+3. Joining a room creates or reactivates the user's enrolment, then requests a short-lived LiveKit token from the authenticated Edge Function.
+4. LiveKit carries audio/video and real-time chat packets. Supabase stores chat history so participants can catch up after reconnecting.
+5. Room messages are restricted by RLS to active room members and the room creator.
 
-3. **`:feature-matchmaking` (Android Library with Compose)**
-   - UI and state management for peer discovery.
-   - Allows users to select Native & Target language pairings.
-   - Displays real-time radar search and interactive peer cards.
-
-4. **`:feature-canvas` (Android Library with Compose)**
-   - Real-time collaborative whiteboard supporting peer language tutoring, writing exercises, and drawing.
-   - Gesture-based drawing engine using Compose `Canvas` and `pointerInput`.
-   - Low-latency stroke packet broadcasting to peers via `core-engine`.
-
-## Tech Stack
-- **Language**: Kotlin 2.0+ (JVM target 17)
-- **UI Framework**: Jetpack Compose (Compose BOM 2024.09.03) with Material 3
-- **Build System**: Gradle 8.7 with Kotlin DSL (`build.gradle.kts`) & Version Catalog (`libs.versions.toml`)
-- **Architecture**: Modular MVVM with Kotlin Coroutines & StateFlow
-
-## Building the Project
+## Build and verification
 
 ```bash
-# Check build tasks
-./gradlew tasks
-
-# Assemble debug build
-./gradlew assembleDebug
-
-# Run unit tests across all modules
 ./gradlew test
+./gradlew assembleDebug
 ```
+
+The app still requires a configured LiveKit project and the Supabase Edge Function secrets `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET` before real media sessions can be tested end to end. Google sign-in also requires its Web OAuth client ID and the matching Supabase Google provider configuration.
+
+## Release gate
+
+A successful CI build is not the same as a tested release. Verify signup, sign-in, session restoration, room creation, room authorization, two-device audio/video, persistent chat, reconnect behaviour, and RLS isolation before onboarding external teachers or learners.
