@@ -12,9 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,6 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.livekit.android.room.Room
+import io.livekit.android.compose.state.rememberTracks
+import io.livekit.android.compose.ui.VideoTrackView
 import androidx.core.content.ContextCompat
 import tech.isano.language.lounge.LoungeViewModel
 import tech.isano.language.ui.theme.ElevatedNavy
@@ -116,6 +121,13 @@ fun LiveLoungeTab(
                         roomTitle = ""
                     }
                 ) { Text("Create practice room") }
+                Button(
+                    enabled = roomTitle.trim().length >= 2 && !state.isCreating,
+                    onClick = {
+                        viewModel.createRoom(roomTitle, languageCode, "teacher_class")
+                        roomTitle = ""
+                    }
+                ) { Text("Create teacher class") }
                 Button(onClick = viewModel::refreshRooms, enabled = !state.isLoading) {
                     Text("Refresh")
                 }
@@ -177,6 +189,7 @@ fun LiveLoungeTab(
                 style = MaterialTheme.typography.bodySmall
             )
             Button(onClick = viewModel::leaveLobby) { Text("Leave room") }
+            viewModel.currentRoom()?.let { room -> LiveKitVideoGrid(room = room) }
             LiveRoomChatPanel(
                 messages = messages,
                 currentUserId = currentUserId,
@@ -192,5 +205,31 @@ fun LiveLoungeTab(
             Text(visibleError, color = MaterialTheme.colorScheme.error)
         }
         Spacer(modifier = Modifier.height(2.dp))
+    }
+}
+
+
+@Composable
+private fun LiveKitVideoGrid(room: Room) {
+    val tracks by rememberTracks(passedRoom = room)
+    if (tracks.isEmpty()) {
+        Text(
+            "Camera is on. Video tiles will appear when participants publish camera tracks.",
+            color = PureWhite.copy(alpha = 0.7f),
+            style = MaterialTheme.typography.bodySmall
+        )
+    } else {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().height(190.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(tracks.size) { index ->
+                VideoTrackView(
+                    trackReference = tracks[index],
+                    room = room,
+                    modifier = Modifier.width(240.dp).height(180.dp)
+                )
+            }
+        }
     }
 }

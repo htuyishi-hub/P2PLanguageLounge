@@ -103,6 +103,8 @@ class LoungeViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun currentRoom() = liveKit.currentRoom()
+
     fun sendChatMessage(body: String) {
         viewModelScope.launch {
             runCatching { chat.send(body) }

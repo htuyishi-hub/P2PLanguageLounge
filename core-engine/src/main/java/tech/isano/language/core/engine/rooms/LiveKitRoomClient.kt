@@ -77,6 +77,8 @@ class LiveKitRoomClient(context: Context) {
         }
     }
 
+    fun currentRoom(): Room? = activeRoom
+
     fun isConnected(): Boolean = activeRoom != null
 
     suspend fun leave() {

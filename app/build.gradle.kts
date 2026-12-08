@@ -37,6 +37,7 @@ android {
 dependencies {
     implementation(project(":core-engine"))
     implementation(project(":feature-canvas"))
+    implementation(libs.livekit.compose.components)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
