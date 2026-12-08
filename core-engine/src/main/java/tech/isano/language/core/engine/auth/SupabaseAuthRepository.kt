@@ -244,7 +244,7 @@ private class EncryptedSessionStore(context: Context) {
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
         val encrypted = cipher.iv + cipher.doFinal(json.toByteArray(Charsets.UTF_8))
-        preferences.edit().putString(SESSION_KEY, Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
+        check(preferences.edit().putString(SESSION_KEY, Base64.encodeToString(encrypted, Base64.NO_WRAP)).commit()) { "Unable to persist the encrypted sign-in session." }
     }
 
     fun load(): SupabaseSession? {
@@ -271,7 +271,7 @@ private class EncryptedSessionStore(context: Context) {
     }
 
     fun clear() {
-        preferences.edit().remove(SESSION_KEY).apply()
+        preferences.edit().remove(SESSION_KEY).commit()
     }
 
     private fun getOrCreateKey(): SecretKey {
